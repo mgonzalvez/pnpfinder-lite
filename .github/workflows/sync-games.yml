@@ -145,6 +145,47 @@ jobs:
             exit 1
           fi
 
+      - name: Re-apply known image fixes (bridge until Google Sheet is corrected)
+        run: |
+          python3 - << 'PY'
+          import csv
+
+          SRC = "data/games.normalized.csv"
+          # (broken fragment in Game Image -> replacement URL).
+          # Fragment-scoped and idempotent: rows whose image no longer contains the
+          # fragment are untouched, so this is a no-op once the sheet is fixed.
+          # Remove this step after the sheet carries the corrected URLs.
+          FIXES = [
+            ("img.itch.zone/aW1nLzI1MzY1Njc3LmpwZw==", "https://img.itch.zone/aW1nLzI1MzA0OTU0LnBuZw==/original/IJ5Syt.png"),  # Hex Barons
+            ("img.itch.zone/aW1hZ2UvNDQxOTMyNS8yNjM0OTMxOC5qcGc=", "https://img.itch.zone/aW1nLzMwMDc2MzE5LnBuZw==/original/yiLaWo.png"),  # Lost Fighter Arena
+            ("img.itch.zone/aW1hZ2UvNDYzNjU4OS8yNzY0NjcwNS5wbmc=", "https://img.itch.zone/aW1nLzMxNDczODA1LnBuZw==/original/1awf4q.png"),  # The Poison Path
+            ("pnptools.gonzhome.us/formerly-on-pnparcade.html", "https://img.itch.zone/aW1nLzMwMDc0MDE0LmpwZw==/original/1k9U9G.jpg"),  # Tape Jam: Off the Record! (Game Image col only)
+            ("dropbox.com/scl/fi/lpv8dg3qe3pa0wl46penc", "https://img.itch.zone/aW1nLzI1Mjg3MTgzLmpwZw==/original/F8dfIF.jpg"),  # Billionaire Bunker
+            ("imgur.com/gallery/die-wrestling-cover-art", "https://img.itch.zone/aW1nLzMzNDg5NjE0LnBuZw==/original/feoo%2BQ.png"),  # Die Wrestling!
+            ("fablepath.ca/wp-content/uploads", "https://img.itch.zone/aW1nLzI2NDk2NDA5LnBuZw==/original/gRu7qh.png"),  # Fablepath (fablepath.ca row)
+          ]
+
+          with open(SRC, newline="", encoding="utf-8") as f:
+            r = csv.DictReader(f)
+            fields = r.fieldnames
+            rows = list(r)
+
+          n = 0
+          for row in rows:
+            img = row.get("Game Image", "") or ""
+            for frag, new in FIXES:
+              if frag in img:
+                row["Game Image"] = new
+                n += 1
+                break
+
+          with open(SRC, "w", newline="", encoding="utf-8") as g:
+            w = csv.DictWriter(g, fieldnames=fields)
+            w.writeheader()
+            w.writerows(rows)
+          print(f"image-fix overrides applied: {n}")
+          PY
+
       - name: Detect changes
         id: diff
         run: |
