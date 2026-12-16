@@ -34,6 +34,35 @@ the index opens straight with the working surface (search + filters + cards),
 which already satisfies §1/§5. The sticky translucent header is the family trait;
 below 900px it goes static and stacks.
 
+## Voting / ratings system
+
+No-login 1–5 star ratings (see `voting-plan.md`, decisions locked 2026-12-16). One
+submission per (email, game), enforced server-side. Architecture: `functions/api/vote.js`
+(Turnstile → IP rate limits → KV dup check → append to the **private Votes sheet** via
+Google service account) + `js/vote.js` (star picker on `game.html`) + `sync-votes.yml`
+(aggregates only → `data/vote-counts.csv`, **never PII in the repo**).
+
+- **PII rule:** voter names/emails live ONLY in the private Votes sheet. Never publish
+  that tab, never commit vote rows to the repo.
+- **Setup required before ratings go live** (one-time, Martin's dashboard):
+  1. Cloudflare Turnstile widget → put the site key in `game.html`'s
+     `turnstile-sitekey` meta; secret key → Pages env `TURNSTILE_SECRET_KEY`.
+  2. Google service account (Sheets API enabled) → share the Votes tab with it
+     (Viewer); JSON → Pages env `GOOGLE_SERVICE_ACCOUNT_JSON`.
+  3. Pages env: `VOTES_SPREADSHEET_ID` (the spreadsheet's real ID — the published
+     `/e/2PACX-…` URL does not contain it), `VOTES_SHEET_TAB` (default `Votes`).
+     Create a KV binding named `VOTES_KV` for dup-check + rate limits.
+  4. GitHub repo secrets: `VOTES_SYNC_CREDENTIALS` (same JSON), `VOTES_SPREADSHEET_ID`.
+- Votes tab columns: `Timestamp,Game Key,Game Title,Rating,Name,Email,Status,Source`.
+  Aggregation counts `confirmed` (or blank) rows, dedupes (email, game key).
+- Game key = normalized title (`js/gamekey.js` — must stay identical to the copy in
+  `functions/api/vote.js`). Renaming a game in the sheet orphans its votes (known,
+  accepted — decision 6).
+- Smoke test: `node tests/vote-smoke.mjs` (no dependencies; mocks all external APIs).
+- Local end-to-end (no Cloudflare): `node tests/dev-server.mjs 8125` serves the site
+  and runs `/api/vote` in-process with mocked Turnstile/Google/GitHub; appended rows
+  are logged to `tests/last-append.json` (gitignored).
+
 ## Registry & provenance rule (portfolio-wide)
 
 Personal project — completely separate from Apple work.

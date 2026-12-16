@@ -1,0 +1,172 @@
+name: Sync vote-counts.csv from Votes sheet (aggregates only, no PII)
+
+# Reads the private Votes sheet via a Google service account and commits
+# PER-GAME AGGREGATES (vote count + average rating) to data/vote-counts.csv.
+# Voter names/emails never leave the sheet — see voting-plan.md §3/§4.2.
+#
+# Required setup (one-time, see voting-plan.md §3.1 + repo AGENTS.md):
+#   - Secret  VOTES_SYNC_CREDENTIALS : service-account JSON (shared with the Votes sheet, Viewer)
+#   - Secret  VOTES_SPREADSHEET_ID   : the games spreadsheet's real ID (the /e/2PACX-…
+#                                      published URL does NOT contain it)
+#   - Variable VOTES_SHEET_TAB       : tab name (default "Votes")
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"        # every 30 minutes (UTC), like the other syncs
+  workflow_dispatch:              # allow manual runs
+
+permissions:
+  contents: write
+
+env:
+  VOTES_SHEET_TAB: "Votes"
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Check required secrets
+        env:
+          CREDS: ${{ secrets.VOTES_SYNC_CREDENTIALS }}
+          SHEET_ID: ${{ secrets.VOTES_SPREADSHEET_ID }}
+        run: |
+          if [ -z "$CREDS" ] || [ -z "$SHEET_ID" ]; then
+            echo "::error::VOTES_SYNC_CREDENTIALS and/or VOTES_SPREADSHEET_ID secrets are not set. Voting aggregates cannot sync until they are (voting-plan.md §3.1)."
+            exit 1
+          fi
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3
+          python3 -m pip install --quiet gspread
+
+      - name: Aggregate Votes sheet -> data/vote-counts.csv
+        env:
+          VOTES_SYNC_CREDENTIALS: ${{ secrets.VOTES_SYNC_CREDENTIALS }}
+          VOTES_SPREADSHEET_ID: ${{ secrets.VOTES_SPREADSHEET_ID }}
+        run: |
+          set -euo pipefail
+          mkdir -p data
+          python3 - << 'PY'
+          import csv, json, os, sys
+          from collections import defaultdict
+          import gspread
+
+          OUT = "data/vote-counts.csv"
+          HEADER = ["Game Key", "Votes", "Avg Rating", "Last Vote"]
+          TAB = os.environ.get("VOTES_SHEET_TAB", "Votes")
+
+          def write_rows(rows):
+              with open(OUT, "w", newline="", encoding="utf-8") as f:
+                  w = csv.writer(f)
+                  w.writerow(HEADER)
+                  w.writerows(rows)
+
+          creds = json.loads(os.environ["VOTES_SYNC_CREDENTIALS"])
+          gc = gspread.service_account_from_dict(creds)
+          try:
+              sh = gc.open_by_key(os.environ["VOTES_SPREADSHEET_ID"])
+          except Exception as e:
+              print(f"::error::Could not open spreadsheet: {e}")
+              sys.exit(1)
+
+          try:
+              ws = sh.worksheet(TAB)
+          except gspread.WorksheetNotFound:
+              print(f"::warning::Tab '{TAB}' not found yet — writing header-only aggregates. Create the tab per voting-plan.md §4.1.")
+              write_rows([])
+              sys.exit(0)
+
+          values = ws.get_all_values()
+          if not values:
+              write_rows([])
+              sys.exit(0)
+
+          # Header-driven column lookup (case-insensitive), so column order is flexible.
+          header = [h.strip().lower() for h in values[0]]
+          def col(name):
+              return header.index(name) if name in header else None
+          i_ts, i_key, i_rating, i_status = col("timestamp"), col("game key"), col("rating"), col("status")
+          i_email = col("email")
+          if i_key is None or i_rating is None or i_status is None or i_email is None:
+              print(f"::error::Votes tab header missing required columns. Found: {values[0]}")
+              sys.exit(1)
+
+          seen = set()   # (email, game key) — one counted vote per pair, earliest wins
+          stats = defaultdict(lambda: {"votes": 0, "sum": 0.0, "last": ""})
+          skipped = 0
+          for row in values[1:]:
+              def get(i):
+                  return str(row[i]).strip() if i is not None and i < len(row) else ""
+              status = get(i_status).lower()
+              if status not in ("", "confirmed"):
+                  continue  # pending (phase 2) or revoked
+              email = get(i_email).lower()
+              gkey = get(i_key)
+              if not gkey or not email:
+                  continue
+              try:
+                  rating = float(get(i_rating))
+              except ValueError:
+                  skipped += 1
+                  continue
+              if not (1 <= rating <= 5):
+                  skipped += 1
+                  continue
+              pair = (email, gkey)
+              if pair in seen:
+                  continue  # duplicate slipped past the API — dedupe here (safety net)
+              seen.add(pair)
+              s = stats[gkey]
+              s["votes"] += 1
+              s["sum"] += rating
+              ts = get(i_ts) if i_ts is not None else ""
+              if ts > s["last"]:
+                  s["last"] = ts
+
+          rows = []
+          for gkey in sorted(stats):
+              s = stats[gkey]
+              rows.append([gkey, s["votes"], f"{s['sum'] / s['votes']:.1f}", s["last"]])
+          write_rows(rows)
+          print(f"Aggregated {len(seen)} distinct votes across {len(rows)} games ({skipped} malformed rows skipped).")
+          PY
+
+      - name: Detect changes
+        id: diff
+        run: |
+          if [ ! -f data/vote-counts.csv ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          elif ! git ls-files --error-unmatch data/vote-counts.csv >/dev/null 2>&1; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            if diff -q <(git show HEAD:data/vote-counts.csv) data/vote-counts.csv >/dev/null 2>&1; then
+              echo "changed=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+      - name: Commit & push (direct)
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          git config --global user.name  "pnpfinder-bot"
+          git config --global user.email "bot@users.noreply.github.com"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git add data/vote-counts.csv
+          git fetch origin main
+          git checkout main
+          git pull --rebase origin main || true
+          if git diff --cached --quiet; then
+            echo "Nothing to commit. exit 0"
+            exit 0
+          fi
+          git commit -m "chore: sync vote-counts.csv from Votes sheet (aggregates only)"
+          git push origin main

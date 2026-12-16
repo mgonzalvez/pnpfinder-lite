@@ -244,6 +244,11 @@ function renderDetail(row){
   // Reveal
   articleEl.hidden = false;
   mainEl.setAttribute("aria-busy","false");
+  // Announce the real title (vote.js waits for this instead of reading the
+  // <h2> placeholder, which would otherwise resolve with "Game Title").
+  window.dispatchEvent(new CustomEvent("pnp:game-loaded", {
+    detail: { title: normalizeStr(row["Game Title"]) },
+  }));
 }
 
 /* Boot */
@@ -274,6 +279,7 @@ function renderDetail(row){
     articleEl.hidden = true;
     notFoundEl.hidden = false;
     mainEl.setAttribute("aria-busy","false");
+    window.dispatchEvent(new CustomEvent("pnp:game-not-found"));
     return;
   }
 

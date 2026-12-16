@@ -9,6 +9,7 @@
 <link rel="icon" type="image/x-icon" href="/img/favicon/favicon.ico" />
   <meta name="color-scheme" content="dark light" />
   <meta name="theme-color" content="#090b10" id="themeColorMeta" />
+  <meta name="turnstile-sitekey" content="" /><!-- filled in when Turnstile is enabled (voting-plan.md §3.1) -->
   <script>
     (() => {
       let savedTheme = null;
@@ -18,9 +19,10 @@
       document.documentElement.style.colorScheme = theme;
     })();
   </script>
-  <link rel="stylesheet" href="/css/style.css?v=20261216" />
+  <link rel="stylesheet" href="/css/style.css?v=20261216.2" />
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js" defer></script>
   <script type="module" src="/js/details.js" defer></script>
+  <script type="module" src="/js/vote.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#detailMain">Skip to main content</a>
@@ -73,6 +75,38 @@
               <a id="reportLink" class="btn danger" href="mailto:help@pnpfinder.com" rel="noopener">Report dead link</a>
             </div>
           </div>
+
+          <section class="rate-panel" id="ratePanel" hidden>
+            <h3>Rate this game</h3>
+            <p class="rate-summary" id="rateSummary" hidden></p>
+            <form id="rateForm" novalidate>
+              <div class="rate-stars" id="rateStars" role="radiogroup" aria-label="Your rating, 1 to 5 stars">
+                <label class="star"><input type="radio" name="rating" value="1" required><span aria-hidden="true">★</span><span class="sr-only">1 star</span></label>
+                <label class="star"><input type="radio" name="rating" value="2"><span aria-hidden="true">★</span><span class="sr-only">2 stars</span></label>
+                <label class="star"><input type="radio" name="rating" value="3"><span aria-hidden="true">★</span><span class="sr-only">3 stars</span></label>
+                <label class="star"><input type="radio" name="rating" value="4"><span aria-hidden="true">★</span><span class="sr-only">4 stars</span></label>
+                <label class="star"><input type="radio" name="rating" value="5"><span aria-hidden="true">★</span><span class="sr-only">5 stars</span></label>
+              </div>
+              <div class="rate-fields">
+                <div class="select">
+                  <label for="rateName">Name</label>
+                  <input id="rateName" type="text" required maxlength="80" autocomplete="name">
+                </div>
+                <div class="select">
+                  <label for="rateEmail">Email</label>
+                  <input id="rateEmail" type="email" required maxlength="254" autocomplete="email">
+                </div>
+              </div>
+              <input type="text" name="website" id="rateHoneypot" aria-hidden="true" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;height:0;width:0;padding:0;border:0;overflow:hidden">
+              <div class="turnstile-slot" id="turnstileSlot"></div>
+              <p class="error-text" id="rateError" role="alert" hidden></p>
+              <div class="filter-actions">
+                <button type="submit" class="primary" id="rateSubmit">Rate this game</button>
+              </div>
+              <p class="help">Your name and email are recorded with your rating so each person can rate once per game. They are visible only to the site owner and never published.</p>
+            </form>
+            <p class="rate-done" id="rateDone" hidden><span id="rateDoneMsg"></span></p>
+          </section>
         </div>
       </header>
 

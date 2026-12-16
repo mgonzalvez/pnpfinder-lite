@@ -1,5 +1,7 @@
 /* PnPFinder — Games page (CSV-order relevance, filters, sorting, ellipses pager, images, details link, theme toggle, search clear button) */
 
+import { gameKeyOf } from "./gamekey.js";
+
 const CSV_URL = "/data/games.csv";
 const PAGE_SIZE = 25;
 
@@ -328,6 +330,29 @@ function rowMatchesFilters(row){
 
 function safeLower(s){ return String(s || "").toLowerCase(); }
 
+/* ---------- Ratings (voting-plan.md) ---------- */
+const MIN_VOTES_FOR_TOP_RATED = 3; // games below this never lead "Top rated"
+let voteStats = new Map(); // gameKey -> { votes, avg }
+
+async function loadVoteStats(){
+  try {
+    const res = await fetch("/data/vote-counts.csv", { cache: "no-cache" });
+    if (!res.ok) return;
+    const text = await res.text();
+    if (!text.trim() || typeof Papa === "undefined") return;
+    const parsed = Papa.parse(text, { header: true, skipEmptyLines: true });
+    for (const r of parsed.data){
+      const key = normalizeStr(r["Game Key"]);
+      if (!key) continue;
+      const votes = parseInt(r["Votes"], 10) || 0;
+      const avg = parseFloat(r["Avg Rating"]);
+      if (votes > 0) voteStats.set(key, { votes, avg: Number.isFinite(avg) ? avg : 0 });
+    }
+  } catch { /* no ratings yet — badges simply absent */ }
+}
+
+function voteStatFor(row){ return voteStats.get(gameKeyOf(row["Game Title"])) || null; }
+
 function sortRows(rows){
   // Relevance = CSV order via _idx
   if (sortBy === "newest") {
@@ -350,6 +375,17 @@ function sortRows(rows){
     return rows.slice().sort((a,b) => {
       const d = byYearAsc(a,b);
       return d !== 0 ? d : byTitle(a,b);
+    });
+  }
+  if (sortBy === "top-rated") {
+    // Average rating first; games under the vote minimum rank last (voting-plan.md §6.1)
+    const statOf = (r) => { const s = voteStatFor(r); return s && s.votes >= MIN_VOTES_FOR_TOP_RATED ? s : null; };
+    return rows.slice().sort((a,b) => {
+      const sa = statOf(a), sb = statOf(b);
+      if (sa && sb) return (sb.avg - sa.avg) || (sb.votes - sa.votes) || byTitle(a,b);
+      if (sa) return -1;
+      if (sb) return 1;
+      return byTitle(a,b);
     });
   }
   return rows.slice().sort((a,b) => (a._idx ?? 0) - (b._idx ?? 0));
@@ -488,6 +524,8 @@ function renderCards(rows){
     const meta = document.createElement("div"); meta.className = "meta";
     if (category) meta.appendChild(badge(category));
     if (players)  meta.appendChild(badge(`${players} players`));
+    const rating = voteStatFor(r);
+    if (rating)   meta.appendChild(badge(`${rating.avg.toFixed(1)} ★ (${rating.votes})`));
 
     const links = document.createElement("div"); links.className = "links";
     const dl1 = normalizeStr(r["Download Link"]); const dl2 = normalizeStr(r["Secondary Download Link"]);
@@ -582,6 +620,9 @@ function setView(mode){
       applyFiltersNow();
     });
   }
+
+  // Load rating aggregates (non-fatal; badges/sort degrade gracefully)
+  await loadVoteStats();
 
   // Load CSV
   const csvText = await fetch(CSV_URL).then(r=>r.text());
