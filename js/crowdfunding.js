@@ -32,6 +32,7 @@ const THEME_KEY = "theme";
 function setTheme(theme, btn){
   const t = theme==="light"?"light":"dark";
   document.documentElement.setAttribute("data-theme", t);
+  const __tcMeta = document.querySelector('meta[name="theme-color"]'); if (__tcMeta) __tcMeta.setAttribute("content", t === "light" ? "#f4f7fb" : "#090b10");
   localStorage.setItem(THEME_KEY, t);
   if (btn){
     const isLight = t === "light";

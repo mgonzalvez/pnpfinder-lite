@@ -8,11 +8,22 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/favicon.png" />
 <link rel="icon" type="image/x-icon" href="/img/favicon/favicon.ico" />
   <meta name="color-scheme" content="dark light" />
-  <link rel="stylesheet" href="/css/style.css" />
+  <meta name="theme-color" content="#090b10" id="themeColorMeta" />
+  <script>
+    (() => {
+      let savedTheme = null;
+      try { savedTheme = localStorage.getItem("theme"); } catch (e) { /* storage blocked */ }
+      const theme = savedTheme === "light" || savedTheme === "dark" ? savedTheme : "dark";
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.style.colorScheme = theme;
+    })();
+  </script>
+  <link rel="stylesheet" href="/css/style.css?v=20261216" />
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js" defer></script>
   <script type="module" src="/js/tutorials.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to main content</a>
   <header class="site-header wrap" role="banner">
     <div class="brand">
       <h1><a class="brand-link" href="/">PnPFinder</a></h1>

@@ -14,6 +14,7 @@
 
   function setTheme(next, buttonEl){
     document.documentElement.setAttribute("data-theme", next);
+  const __tcMeta = document.querySelector('meta[name="theme-color"]'); if (__tcMeta) __tcMeta.setAttribute("content", next === "light" ? "#f4f7fb" : "#090b10");
     localStorage.setItem("theme", next);
     if (buttonEl){
       const isLight = next === "light";

@@ -5,24 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>PnPFinder — Submit an Entry</title>
   <meta name="color-scheme" content="dark light" />
-  <link rel="stylesheet" href="/css/style.css" />
+  <meta name="theme-color" content="#090b10" id="themeColorMeta" />
+  <script>
+    (() => {
+      let savedTheme = null;
+      try { savedTheme = localStorage.getItem("theme"); } catch (e) { /* storage blocked */ }
+      const theme = savedTheme === "light" || savedTheme === "dark" ? savedTheme : "dark";
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.style.colorScheme = theme;
+    })();
+  </script>
+  <link rel="stylesheet" href="/css/style.css?v=20261216" />
 
-  <!-- Small page-local CSS to make the form one-item-per-line without touching global styles -->
-  <style>
-    /* Vertical form layout: one field per line */
-    .form-vertical .filters-grid { display: grid; grid-template-columns: 1fr; gap: .75rem; }
-    .form-vertical .select label { display: grid; gap: .35rem; }
-    .help { color: var(--muted); font-size: .85rem; }
-    .count { color: var(--muted); font-size: .85rem; justify-self: end; }
-    .counter-row { display: flex; justify-content: space-between; gap: .75rem; align-items: center; }
-    .error-text { color: #ff6b6b; font-size: .9rem; }
-  </style>
 
   <!-- Papa Parse for reading /data/games.csv to populate dropdowns -->
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
   <script type="module" src="/js/submit.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to main content</a>
   <header class="site-header wrap" role="banner">
     <div class="brand">
       <h1><a class="brand-link" href="/">PnPFinder</a></h1>
@@ -52,7 +53,7 @@
     </div>
   </header>
 
-  <main class="wrap" role="main">
+  <main class="wrap" id="main" role="main">
     <article class="detail-section" style="margin-top:1rem">
       <h3>Submit an entry</h3>
       <p class="help" style="margin-top:.25rem">Game submissions require specific fields. Tutorials/Resources are simpler.</p>

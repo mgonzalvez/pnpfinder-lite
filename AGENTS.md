@@ -22,6 +22,18 @@ Vanilla HTML/CSS/JS plus a Cloudflare Functions folder. No build step.
 3. This repo is the canonical finder; `pnpfinder-beta` is the experimental branch.
    Keep the two schemas compatible.
 
+## Design standard
+
+Adopted the Gonzhome PnP Design Standard on 2026-12-16 (full adoption; reference
+implementation: `card_extractor`). Canonical token block in `css/style.css`, opaque
+surfaces, flat denim-blue fills, no hover-lift, mono/tabular badges and counters,
+skip link + forced-colors focus fallback, pre-render theme bootstrap (no flash),
+and a versioned stylesheet link (`style.css?v=YYYYMMDD`) — bump the version
+whenever tokens or markup structure change together. No intro band was added:
+the index opens straight with the working surface (search + filters + cards),
+which already satisfies §1/§5. The sticky translucent header is the family trait;
+below 900px it goes static and stacks.
+
 ## Registry & provenance rule (portfolio-wide)
 
 Personal project — completely separate from Apple work.
