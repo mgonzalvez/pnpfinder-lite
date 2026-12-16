@@ -5,7 +5,7 @@
 */
 
 const CSV_URL = "/data/tutorials.csv";
-const PAGE_SIZE = 25;
+const PAGE_SIZE = 24; // 24 = clean 8x3 grid at 3 columns
 
 /* Canonical columns for tutorials */
 const COLUMNS = ["Component","Title","Creator","Description","Link","Image"];

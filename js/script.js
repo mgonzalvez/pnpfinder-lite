@@ -3,7 +3,7 @@
 import { gameKeyOf } from "./gamekey.js";
 
 const CSV_URL = "/data/games.csv";
-const PAGE_SIZE = 25;
+const PAGE_SIZE = 24; // 24 = clean 8x3 grid at 3 columns
 
 /* OFFICIAL COLUMN LIST (display names used in the app) */
 const COLUMNS = [

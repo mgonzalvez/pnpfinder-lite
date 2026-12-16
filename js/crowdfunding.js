@@ -4,7 +4,7 @@
 */
 
 const CSV_URL = "/data/crowdfunding.csv";
-const PAGE_SIZE = 25;
+const PAGE_SIZE = 24; // 24 = clean 8x3 grid at 3 columns
 
 /* Canonical columns */
 const COLUMNS = [
