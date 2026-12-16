@@ -40,8 +40,11 @@ until these one-time steps are done:
 
 ## 3. Repo state
 
-- [ ] **Push `19cb537`** (rating system) — committed locally, awaiting Martin's go-ahead.
-      (The design-standard adoption + voting plan were pushed 2026-12-16.)
+- [x] Rating system + this file pushed to `origin/main` 2026-12-16
+      (`8ad286d`, `8586a18` — rebased over the sheet-sync bot).
+- Note: until §1 is done, the live site shows the rating panel (submitting returns a
+  generic error) and `Sync vote-counts.csv` fails its secrets check on every 30-min
+  cron run. Both are cosmetic — no user data affected, nothing activates early.
 
 ## 4. Rating phase 2 — when wanted (see `voting-plan.md` §7)
 
