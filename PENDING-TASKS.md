@@ -1,52 +1,107 @@
 # PENDING TASKS — pnpfinder-lite
 
-_Last updated: 2026-12-16. Companion docs: `voting-plan.md` (design + locked decisions), `AGENTS.md` (architecture + setup checklist)._
+_Last updated: 2026-12-18, after first go-live verification pass. Companion docs: `voting-plan.md` (design + locked decisions), `AGENTS.md` (architecture)._
 
-## 1. Rating system go-live — BLOCKING, needs Martin's dashboards
+---
 
-The code is complete and tested locally (commit `19cb537`). Ratings stay inert
-until these one-time steps are done:
+## State of the world (verified 2026-12-18)
 
-- [ ] **Create the Votes tab** in the games spreadsheet — name it `Votes`, header row exactly:
-      `Timestamp,Game Key,Game Title,Rating,Name,Email,Status,Source`.
-      **Never publish this tab** (voter PII). The published games tab is unaffected
-      (Google publishes per-tab).
-- [ ] **Cloudflare Turnstile**: create a widget (free) →
-      - site key → `game.html` `<meta name="turnstile-sitekey" content="...">` (commit the change, version-bump not needed — meta only),
-      - secret key → Cloudflare Pages env `TURNSTILE_SECRET_KEY`.
-- [ ] **Google service account** (Google Cloud console, free):
-      - create SA, enable the **Google Sheets API**, create a JSON key,
-      - share the spreadsheet with the SA email as **Editor** (the Function appends),
-      - JSON → Pages env `GOOGLE_SERVICE_ACCOUNT_JSON` **and** GitHub repo secret `VOTES_SYNC_CREDENTIALS`.
-- [ ] **Spreadsheet ID**: from the spreadsheet URL (`docs.google.com/spreadsheets/d/<THIS-PART>/edit` —
-      the published `/e/2PACX-…` URL does *not* contain it) →
-      Pages env `VOTES_SPREADSHEET_ID` **and** GitHub repo secret `VOTES_SPREADSHEET_ID`.
-- [ ] **KV binding**: create a KV namespace, bind it to the Pages project as `VOTES_KV`
-      (required for dup-check + rate limits; without it the function falls back to a
-      sheet scan for dupes and skips IP limits).
-- [ ] (Optional) `VOTES_SHEET_TAB` env in Pages + `.github/workflows/sync-votes.yml`
-      if the tab is not named `Votes`.
+**Two origins serve this repo — know which is which:**
 
-## 2. First-run verification (after §1)
+| Origin | Platform | Runs `/api/*` functions? | Notes |
+|---|---|---|---|
+| `pnpfinder.com` | **GitHub Pages** (static only) | **NO** — POST returns 405 | DNS at Hover → 185.199.x GitHub IPs. The public face (linked from card_extractor etc.) |
+| `pnpfinder-lite.pages.dev` | **Cloudflare Pages** | **YES** | Full site + working backend |
 
-- [ ] Actions tab → run `Sync vote-counts.csv` manually (`workflow_dispatch`) →
-      confirm it either commits `data/vote-counts.csv` or warns cleanly (tab missing).
-- [ ] Submit one real test rating on the live `game.html` → confirm the row lands in the
-      Votes tab → confirm aggregates appear on the site after the next 30-min sync.
-- [ ] Decide the test row's fate: delete it or set `Status=revoked` (aggregates recompute
-      on the next sync either way).
-- [ ] Confirm a duplicate submission (same email, same game) is rejected with
-      "This email has already rated this game."
+(`pnpfinder.gonzhome.us` mentioned in AGENTS.md does not resolve — stale doc.)
 
-## 3. Repo state
+**Rating system status:**
+- [x] Code complete and pushed (`8ad286d` + docs + `52d77d1` site key).
+- [x] Cloudflare env verified: `POST https://pnpfinder-lite.pages.dev/api/vote` returns
+      `{"error":"Empty request body"}` (400) — that response only occurs when
+      `GOOGLE_SERVICE_ACCOUNT_JSON` + `VOTES_SPREADSHEET_ID` are set. Backend config: GOOD.
+- [x] Turnstile site key `0x4AAAAAAG1bMXorj4KDTex6` wired into `game.html`, deployed to pnpfinder.com.
+- [x] Votes tab + service account + KV binding: done per Martin (2026-12-17/18).
+- [ ] **GitHub repo secrets: MISSING** — cron `Sync vote-counts.csv` failed 2026-12-18 01:51 UTC
+      at the "Check required secrets" step.
+- [ ] **Cloudflare Pages has not deployed the site-key commit** — pages.dev served fresh
+      `games.csv` (bot commit 06:23) but `game.html` WITHOUT the site key, 15+ min after
+      push `52d77d1`. Deploy status unknown (needs dashboard check).
+- [ ] **pnpfinder.com cannot run the backend at all** (static host) — ratings and the
+      pre-existing `/api/submit` game-submission form both 405 there. Decision needed below.
 
-- [x] Rating system + this file pushed to `origin/main` 2026-12-16
-      (`8ad286d`, `8586a18` — rebased over the sheet-sync bot).
-- Note: until §1 is done, the live site shows the rating panel (submitting returns a
-  generic error) and `Sync vote-counts.csv` fails its secrets check on every 30-min
-  cron run. Both are cosmetic — no user data affected, nothing activates early.
+---
 
-## 4. Rating phase 2 — when wanted (see `voting-plan.md` §7)
+## DECISIONS NEEDED
+
+### D1 — Domain strategy (the big one)
+
+The rating backend (and the existing submission backend) only run on Cloudflare Pages.
+pnpfinder.com is GitHub Pages. Pick one:
+
+- **A — Migrate pnpfinder.com to Cloudflare Pages** (proper end state).
+  Pages project → Settings → Custom domains → add `pnpfinder.com` + `www.pnpfinder.com`;
+  Cloudflare shows the DNS records to enter at Hover. If Hover can't do an apex CNAME
+  (ALIAS/flattening), the fallback is moving the domain's nameservers to Cloudflare.
+  One origin, everything works on the public domain. ~30 min, DNS care required.
+- **B — Frontend calls the pages.dev API cross-origin** (quick fix; Hermes can implement
+  in minutes once chosen). `/api/vote` already returns `Access-Control-Allow-Origin: *`,
+  so a one-line endpoint change in `js/vote.js` works from pnpfinder.com. Same fix
+  needed in `js/submit.js` for the submission form. Downside: two origins serving the
+  same site permanently.
+- **C — Do nothing yet.** Ratings only work on pages.dev; the panel on pnpfinder.com
+  shows but errors on submit (generic error message).
+
+**Hermes' recommendation: B now (unblocks), A later (proper fix).** They are not mutually
+exclusive — B is reversible when A lands.
+
+### D2 — Turnstile widget hostnames (minor, verify)
+
+In the Turnstile widget settings (`pnpfinder-rating`), confirm allowed hostnames include
+`pnpfinder.com`. Add `pnpfinder-lite.pages.dev` too if you want to test there.
+(`pnpfinder.gonzhome.us` — previously suggested — does not exist; harmless if listed.)
+
+---
+
+## TASKS — Martin (dashboard work)
+
+- [ ] **T1 — GitHub repo secrets** (repo → Settings → Secrets and variables → Actions):
+      - `VOTES_SYNC_CREDENTIALS` = entire contents of the service-account JSON file
+      - `VOTES_SPREADSHEET_ID` = the spreadsheet ID (between `/d/` and `/edit`)
+      Names must match exactly (case-sensitive). This is what the failed cron run needs.
+- [ ] **T2 — Verify the workflow goes green:** Actions → "Sync vote-counts.csv from Votes
+      sheet" → Run workflow (manual). Expected: success, commits header-only
+      `data/vote-counts.csv` (no votes yet). Red ✗ runs every 30 min until T1 is done.
+- [ ] **T3 — Check the Cloudflare Deployments tab** (Workers & Pages → pnpfinder-lite →
+      Deployments): find commit `52d77d1` ("Wire Turnstile site key…"). Queued / failed /
+      absent? If failed, grab the build log; if absent, auto-deploy may be disconnected —
+      re-connect the project to the repo or trigger a deploy manually.
+- [ ] **T4 — Decide D1** (and D2 verify). Then:
+      - If **B**: tell Hermes — one-line change in `vote.js` + `submit.js`, commit, push, done.
+      - If **A**: work the Custom domains flow; Hermes can walk through it live.
+- [ ] **T5 — First-run verification** (after T1–T4, on whichever origin will be canonical):
+      1. Open a game page, submit one real test rating (your email is fine).
+      2. Confirm the row appears in the Votes tab of the spreadsheet.
+      3. Submit the same game again, same email → expect "This email has already rated
+         this game."
+      4. Within 30 min the sync runs → the game's card shows a `x.x ★ (1)` badge; the
+         game page shows the summary readout. ("Top rated" sort needs ≥3 votes — expected.)
+      5. Clean up: delete the test row or set its `Status` to `revoked`; aggregates
+         recompute on the next sync.
+
+---
+
+## TASKS — Hermes (awaiting go-ahead)
+
+- [ ] Implement D1 option B if chosen (cross-origin API endpoints in `vote.js`/`submit.js`).
+- [ ] Support D1 option A walkthrough if chosen.
+- [ ] Fix stale AGENTS.md line: site is `pnpfinder.com` (GitHub Pages) +
+      `pnpfinder-lite.pages.dev` (Cloudflare Pages), not `pnpfinder.gonzhome.us`.
+- [ ] After go-live completes: archive or retire this file.
+
+---
+
+## Rating phase 2 — when wanted (see `voting-plan.md` §7)
 
 - [ ] Email verification flow (proves mailboxes; needs a mail provider decision:
       Gmail-via-Apps-Script free/~100 per day, or Resend/MailChannels with SPF/DKIM DNS).
@@ -57,7 +112,9 @@ until these one-time steps are done:
 - [ ] Bayesian/damped average in `sync-votes.yml` if thin-data noise (1–2-vote games
       showing 5.0) becomes a problem. Schema-ready; no client changes needed.
 
-## 5. Known issues / accepted limitations (no action unless they bite)
+---
+
+## Known issues / accepted limitations (no action unless they bite)
 
 - **Submission overwrite (pre-existing, unrelated to ratings):** `/api/submit` appends
   rows to `data/games.csv`, but the 30-min sheet sync replaces that file wholesale —
@@ -65,8 +122,19 @@ until these one-time steps are done:
   `voting-plan.md` §9; would need its own plan if Martin wants submissions to persist.
 - **Vote keying:** votes key on normalized title (`js/gamekey.js`). Renaming a game in
   the sheet orphans its votes — manual fix: edit the `Game Key` column in the Votes tab.
-  Accepted in decision 6; the `Game ID` backfill (§4) removes the caveat entirely.
+  Accepted in decision 6; the `Game ID` backfill removes the caveat entirely.
 - **No rating changes in v1:** a voter who changes their mind needs their row revoked
   (`Status=revoked`) and resubmits.
 - **Spotlight page** cards don't show rating badges (v1 scope was index + game page).
   Small follow-up if desired: reuse the `vote-counts.csv` join in `js/spotlight.js`.
+
+---
+
+## Reference — original go-live checklist (§1, 2026-12-16) status
+
+- [x] Votes tab created in games spreadsheet (header: `Timestamp,Game Key,Game Title,Rating,Name,Email,Status,Source`), never published.
+- [x] Turnstile widget `pnpfinder-rating` created; site key wired (`52d77d1`); secret key → Pages env `TURNSTILE_SECRET_KEY`.
+- [x] Google service account + Sheets API + shared with spreadsheet as Editor; JSON → Pages env `GOOGLE_SERVICE_ACCOUNT_JSON`.
+- [x] `VOTES_SPREADSHEET_ID` → Pages env. (**GitHub secret still missing — T1.**)
+- [x] KV namespace bound as `VOTES_KV` on the Pages project.
+- [ ] GitHub secrets (`VOTES_SYNC_CREDENTIALS`, `VOTES_SPREADSHEET_ID`) — **T1**.
