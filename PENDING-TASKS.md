@@ -1,6 +1,6 @@
 # PENDING TASKS — pnpfinder-lite
 
-_Last updated: 2026-12-18, after first go-live verification pass. Companion docs: `voting-plan.md` (design + locked decisions), `AGENTS.md` (architecture)._
+_Last updated: 2026-12-19 (evening): ratings live & polished; image bridge retired at the source; docs pass in progress. Companion docs: `voting-plan.md` (design + locked decisions), `AGENTS.md` (architecture)._
 
 ---
 
@@ -22,8 +22,8 @@ _Last updated: 2026-12-18, after first go-live verification pass. Companion docs
       `GOOGLE_SERVICE_ACCOUNT_JSON` + `VOTES_SPREADSHEET_ID` are set. Backend config: GOOD.
 - [x] Turnstile site key `0x4AAAAAAG1bMXorj4KDTex6` wired into `game.html`, deployed to pnpfinder.com.
 - [x] Votes tab + service account + KV binding: done per Martin (2026-12-17/18).
-- [ ] **GitHub repo secrets: MISSING** — cron `Sync vote-counts.csv` failed 2026-12-18 01:51 UTC
-      at the "Check required secrets" step.
+- [x] ~~GitHub repo secrets: MISSING~~ — added 2026-12-19; sync runs #13–15 + manual
+      dispatch all green; `data/vote-counts.csv` aggregating.
 - [x] ~~Cloudflare Pages has not deployed the site-key commit~~ **FALSE ALARM
       (corrected 2026-12-19):** the project has Cloudflare **Pretty URLs** enabled —
       `/game.html` answers 308 → `/game`, so a redirect-blind curl saw an empty body
@@ -37,6 +37,11 @@ _Last updated: 2026-12-18, after first go-live verification pass. Companion docs
       sheet → sync). No backend involved, works fine on GitHub Pages. The repo's
       `submit.html` + `/api/submit` + `uploads/` path is orphaned legacy: nothing links
       to `submit.html` (verified — zero references). Cleanup candidate, see Known issues.
+- [x] **Image-URL bridge retired (2026-12-19):** the 7 broken Game Image URLs fixed at
+      the source — Google Sheet `games` tab edited via Sheets API (service account),
+      read-back verified; published CSV confirmed clean (7/7 fixed URLs, 0 old
+      fragments); workflow's "Re-apply known image fixes" step removed (commit
+      `62383d4` — push pending). Post-fix sync verification runs in background.
 
 ---
 
@@ -86,15 +91,15 @@ In the Turnstile widget settings (`pnpfinder-rating`), confirm allowed hostnames
       false alarm: Pretty URLs 308-redirect broke the probe, deploy was current all along.
 - [x] ~~**T4 — Decide D1**~~ — decided: **B**, implemented + deployed (`0eb7add`).
       Option A remains available as the later proper fix.
-- [ ] **T5 — First-run verification** (after T1–T4, on whichever origin will be canonical):
-      1. Open a game page, submit one real test rating (your email is fine).
-      2. Confirm the row appears in the Votes tab of the spreadsheet.
-      3. Submit the same game again, same email → expect "This email has already rated
-         this game."
-      4. Within 30 min the sync runs → the game's card shows a `x.x ★ (1)` badge; the
-         game page shows the summary readout. ("Top rated" sort needs ≥3 votes — expected.)
-      5. Clean up: delete the test row or set its `Status` to `revoked`; aggregates
-         recompute on the next sync.
+- [x] **T5 — First-run verification** — completed 2026-12-19 on pnpfinder.com:
+      1. [x] Test rating submitted (Agent Decker) → "Thanks — rating recorded."
+      2. [x] Row appeared in the Votes tab of the spreadsheet.
+      3. [x] Duplicate rejected from a second device, same email → "This email has
+             already rated this game." — nothing appended to the sheet.
+      4. [x] Aggregates visible after sync: prominent `★ (1)` display on card/list/detail
+             (vote-counts sync green; "Top rated" minimum lowered to 1 vote).
+      5. [ ] Clean up the test row (delete it or set `Status=revoked`) — aggregates
+             recompute on the next sync. *(left open — confirm whether already done)*
 
 ---
 
@@ -102,8 +107,13 @@ In the Turnstile widget settings (`pnpfinder-rating`), confirm allowed hostnames
 
 - [x] ~~Implement D1 option B~~ — done (`0eb7add`), CORS verified, deployed.
 - [ ] Support D1 option A walkthrough if/when chosen.
-- [ ] Fix stale AGENTS.md line: site is `pnpfinder.com` (GitHub Pages) +
-      `pnpfinder-lite.pages.dev` (Cloudflare Pages), not `pnpfinder.gonzhome.us`.
+- [ ] Fix stale AGENTS.md line (site is `pnpfinder.com` GitHub Pages +
+      `pnpfinder-lite.pages.dev` Cloudflare Pages, not `pnpfinder.gonzhome.us`) +
+      add data-pipeline section. **BLOCKED 2026-12-19: AGENTS.md writes need Martin's
+      approval prompt — timed out; proposed text ready, not retried.**
+- [x] Prominent rating display + Top-rated divider + "Rated games only" filter
+      (`17c7c8d`, `759f2a5`) — done 2026-12-19.
+- [x] Image-URL fixes at the source + bridge retirement (`62383d4`) — done 2026-12-19.
 - [ ] After go-live completes: archive or retire this file.
 
 ---

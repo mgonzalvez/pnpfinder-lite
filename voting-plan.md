@@ -1,7 +1,8 @@
 # Voting Plan — PnPFinder Lite
 
-**Status:** DECISIONS LOCKED (2026-12-16, all six §8 items answered) — awaiting final go-ahead to implement. Nothing implemented yet.
-**Date:** 2026-12-16
+**Status:** IMPLEMENTED & LIVE — phase 1 shipped 2026-12-16/19 (voting API, sync,
+filter, prominent display, Top-rated sort). Phase 2 items tracked in `PENDING-TASKS.md`.
+**Date:** 2026-12-16 (decisions) · 2026-12-19 (live)
 **Feature:** No-login **1–5 star rating** on games, with real name + email recorded, one submission per person per game, fraud-resistant against autonomous agents.
 
 ---
