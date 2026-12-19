@@ -4,6 +4,7 @@
    state is UX convenience only — never security. */
 
 import { gameKeyOf } from "./gamekey.js";
+import { ratingDisplayEl } from "./rating-display.js";
 
 const RATE_PREFIX = "rated:";
 // The rating backend runs on Cloudflare Pages. pnpfinder.com is GitHub Pages
@@ -82,8 +83,11 @@ async function loadSummary() {
       const votes = parseInt(r["Votes"], 10) || 0;
       const avg = parseFloat(r["Avg Rating"]);
       if (votes > 0) {
-        summaryEl.textContent = `${(Number.isFinite(avg) ? avg : 0).toFixed(1)} ★ (${votes} rating${votes === 1 ? "" : "s"})`;
-        summaryEl.hidden = false;
+        const el = ratingDisplayEl({ votes, avg: Number.isFinite(avg) ? avg : 0 });
+        if (el) {
+          summaryEl.replaceChildren(el);
+          summaryEl.hidden = false;
+        }
       }
       break;
     }

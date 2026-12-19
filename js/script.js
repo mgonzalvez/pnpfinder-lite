@@ -1,6 +1,7 @@
 /* PnPFinder — Games page (CSV-order relevance, filters, sorting, ellipses pager, images, details link, theme toggle, search clear button) */
 
 import { gameKeyOf } from "./gamekey.js";
+import { ratingDisplayEl } from "./rating-display.js";
 
 const CSV_URL = "/data/games.csv";
 const PAGE_SIZE = 24; // 24 = clean 8x3 grid at 3 columns
@@ -544,8 +545,7 @@ function renderCards(rows){
     const meta = document.createElement("div"); meta.className = "meta";
     if (category) meta.appendChild(badge(category));
     if (players)  meta.appendChild(badge(`${players} players`));
-    const rating = voteStatFor(r);
-    if (rating)   meta.appendChild(badge(`${rating.avg.toFixed(1)} ★ (${rating.votes})`));
+    const ratingEl = ratingDisplayEl(voteStatFor(r) || { votes: 0, avg: 0 });
 
     const links = document.createElement("div"); links.className = "links";
     const dl1 = normalizeStr(r["Download Link"]); const dl2 = normalizeStr(r["Secondary Download Link"]);
@@ -561,7 +561,9 @@ function renderCards(rows){
 
       const header = document.createElement("div");
       header.className = "list-header";
-      header.append(h, subtitle);
+      header.append(h);
+      if (ratingEl) header.append(ratingEl);
+      header.append(subtitle);
 
       body.append(header);
 
@@ -575,7 +577,9 @@ function renderCards(rows){
       li.append(body);
     } else {
       if (thumbWrap) li.append(thumbWrap);
-      li.append(h, subtitle, desc, meta, links);
+      li.append(h);
+      if (ratingEl) li.append(ratingEl);
+      li.append(subtitle, desc, meta, links);
     }
 
     frag.appendChild(li);

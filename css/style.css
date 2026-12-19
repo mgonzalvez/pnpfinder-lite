@@ -777,13 +777,49 @@ button:active, .btn:active { transform: scale(0.98); }
   box-shadow: var(--shadow-card);
 }
 .rate-panel h3 { margin: 0 0 .35rem; font-size: 1.05rem; font-weight: 600; }
-.rate-summary {
-  margin: 0 0 .6rem;
+/* Site-specific functional token: star gold for the rating display
+   (functional-token precedent: --code-bg in the family; canonical block
+   above stays untouched). Light needs a richer gold than --warning's
+   bronze; dark reuses the amber family. */
+:root[data-theme="light"] { --star: #d99e02; }
+html[data-theme="dark"]  { --star: #f2c14e; }
+
+/* ===== Prominent rating display (cards / list rows / game detail) ===== */
+.rating-display {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  flex-wrap: wrap;
+  margin: .3rem 0 .35rem;
+}
+.rd-stars {
+  font-size: 1.15rem;
+  letter-spacing: .05em;
+  line-height: 1;
+  color: var(--border-strong);
+}
+.rd-star.on { color: var(--star); }
+.rd-score {
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.rd-word {
+  font-size: 1.02rem;
+  font-weight: 600;
   color: var(--text-secondary);
+}
+.rd-count {
+  font-size: .88rem;
+  color: var(--muted);
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
-  font-size: .92rem;
 }
+
+/* Detail-page summary container (hosts .rating-display) */
+.rate-summary { margin: .15rem 0 .85rem; }
 
 .rate-stars { display: flex; gap: .15rem; margin: .3rem 0 .7rem; }
 .rate-stars .star {
