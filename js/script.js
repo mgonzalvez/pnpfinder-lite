@@ -284,6 +284,16 @@ function buildFiltersUI(rows){
     const sel=createSelect(col, opts);
     frag.appendChild(sel);
   }
+
+  // Rating filter — computed from vote-counts.csv, not a sheet column.
+  const ratingWrap=document.createElement("div"); ratingWrap.className="select";
+  const ratingLabel=document.createElement("label"); ratingLabel.setAttribute("for","Minimum_rating"); ratingLabel.textContent="Minimum rating";
+  const ratingSel=document.createElement("select"); ratingSel.id="Minimum_rating"; ratingSel.name=RATING_FILTER_FIELD;
+  const ratingAny=document.createElement("option"); ratingAny.value=""; ratingAny.textContent="Any"; ratingSel.appendChild(ratingAny);
+  for (const n of ["1","2","3","4","5"]){ const o=document.createElement("option"); o.value=n; o.textContent=n+"+"; ratingSel.appendChild(o); }
+  ratingWrap.append(ratingLabel, ratingSel);
+  frag.appendChild(ratingWrap);
+
   filtersGridEl.appendChild(frag);
 
   $$("#filtersGrid select").forEach(sel => sel.addEventListener("change", handleFilterChange));
@@ -312,6 +322,12 @@ const handleSearch = debounce(() => { searchTerm=qEl.value.trim(); currentPage=1
 function rowMatchesFilters(row){
   for (const [col,val] of Object.entries(activeFilters)){
     const cell=row[col];
+    if (col===RATING_FILTER_FIELD){
+      const st=voteStatFor(row);
+      const min=parseFloat(val);
+      if (!st || !(st.avg>=min)) return false; // unrated games fail any rating threshold
+      continue;
+    }
     if (col===FREEPAID_FIELD){ if (!freePaidMatch(cell,val)) return false; continue; }
     if (MULTIVALUE_FIELDS.has(col)){ if (!multivalueContains(cell,val)) return false; continue; }
     if (NUMERIC_FIELDS.has(col)){ if (!numberEquals(cell,val)) return false; continue; }
@@ -331,7 +347,11 @@ function rowMatchesFilters(row){
 function safeLower(s){ return String(s || "").toLowerCase(); }
 
 /* ---------- Ratings (voting-plan.md) ---------- */
-const MIN_VOTES_FOR_TOP_RATED = 3; // games below this never lead "Top rated"
+const RATING_FILTER_FIELD = "Minimum rating";
+// Lowered 3 -> 1 at launch (2026-12-19) so "Top rated" works from the first vote;
+// counts always show next to averages, and a Bayesian/damped average is the
+// principled fix if thin-data noise ever matters (voting-plan.md §6.1).
+const MIN_VOTES_FOR_TOP_RATED = 1;
 let voteStats = new Map(); // gameKey -> { votes, avg }
 
 async function loadVoteStats(){

@@ -263,10 +263,11 @@ Consequences accepted with this choice:
   semantics per the design standard) instead of a single button.
 - **Display:** `4.3 ★ (27)` style readouts — mono/tabular per §4 of the standard.
 - **Thin-data noise:** a game with one 5-star vote shows 5.0. Mitigations, in order
-  of preference: (a) the "Top rated" sort requires a **minimum of 3 counted votes**
-  to rank (tunable constant in the sync workflow); (b) card badges always show the
-  count next to the average so thin data is visible; (c) a Bayesian/damped average
-  can replace the plain mean later without schema changes if noise becomes a problem.
+  of preference: (a) the "Top rated" sort requires a minimum vote count to rank —
+  **launched at 1** (2026-12-19) so the sort works from the first vote; raise the
+  constant in `script.js` if noise appears; (b) card badges always show the count
+  next to the average so thin data is visible; (c) a Bayesian/damped average can
+  replace the plain mean later without schema changes if noise becomes a problem.
 
 ### 6.2 Where voting appears
 
