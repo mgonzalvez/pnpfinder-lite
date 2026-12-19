@@ -24,11 +24,14 @@ _Last updated: 2026-12-18, after first go-live verification pass. Companion docs
 - [x] Votes tab + service account + KV binding: done per Martin (2026-12-17/18).
 - [ ] **GitHub repo secrets: MISSING** — cron `Sync vote-counts.csv` failed 2026-12-18 01:51 UTC
       at the "Check required secrets" step.
-- [ ] **Cloudflare Pages has not deployed the site-key commit** — pages.dev served fresh
-      `games.csv` (bot commit 06:23) but `game.html` WITHOUT the site key, 15+ min after
-      push `52d77d1`. Deploy status unknown (needs dashboard check).
-- [ ] **pnpfinder.com cannot run the backend at all** (static host) — the rating API
-      405s there; ratings only work on pages.dev until D1 is decided.
+- [x] ~~Cloudflare Pages has not deployed the site-key commit~~ **FALSE ALARM
+      (corrected 2026-12-19):** the project has Cloudflare **Pretty URLs** enabled —
+      `/game.html` answers 308 → `/game`, so a redirect-blind curl saw an empty body
+      and looked like a stale deploy. Verified current: site key present at `/game`,
+      option-B `vote.js` and corrected docs all served. No dashboard action needed.
+- [x] ~~pnpfinder.com cannot run the backend at all~~ — true of the host (static, /api/*
+      405s), **resolved for ratings by D1=B** (`0eb7add`): the frontend now calls the
+      pages.dev API cross-origin from pnpfinder.com.
       **Corrected 2026-12-18:** game submissions are NOT affected — the live nav "Submit"
       opens a Google Form (responses → "Game Submissions" tab → Martin processes → main
       sheet → sync). No backend involved, works fine on GitHub Pages. The repo's
@@ -39,11 +42,16 @@ _Last updated: 2026-12-18, after first go-live verification pass. Companion docs
 
 ## DECISIONS NEEDED
 
-### D1 — Domain strategy (ratings only — corrected 2026-12-18)
+### D1 — Domain strategy — **DECIDED 2026-12-19: B** (implemented, `0eb7add`)
 
-The rating backend only runs on Cloudflare Pages; pnpfinder.com is GitHub Pages.
-(Game submissions are unaffected — they ride the Google Form → Game Submissions tab
-pipeline, no backend.) Pick one:
+`vote.js` now calls `https://pnpfinder-lite.pages.dev/api/vote` from pnpfinder.com
+(cross-origin; function allows CORS — preflight 204 + `access-control-allow-origin: *`
+verified with `Origin: https://pnpfinder.com`), and same-origin `/api/vote` on
+`*.pages.dev`/localhost. Deployed and verified live on pnpfinder.com.
+**Option A remains the proper end state** — when it lands, the conditional in
+`vote.js` reverts to the relative path automatically (pages.dev host → same-origin).
+
+Original options, for the record:
 
 - **A — Migrate pnpfinder.com to Cloudflare Pages** (proper end state).
   Pages project → Settings → Custom domains → add `pnpfinder.com` + `www.pnpfinder.com`;
@@ -78,13 +86,10 @@ In the Turnstile widget settings (`pnpfinder-rating`), confirm allowed hostnames
 - [ ] **T2 — Verify the workflow goes green:** Actions → "Sync vote-counts.csv from Votes
       sheet" → Run workflow (manual). Expected: success, commits header-only
       `data/vote-counts.csv` (no votes yet). Red ✗ runs every 30 min until T1 is done.
-- [ ] **T3 — Check the Cloudflare Deployments tab** (Workers & Pages → pnpfinder-lite →
-      Deployments): find commit `52d77d1` ("Wire Turnstile site key…"). Queued / failed /
-      absent? If failed, grab the build log; if absent, auto-deploy may be disconnected —
-      re-connect the project to the repo or trigger a deploy manually.
-- [ ] **T4 — Decide D1** (and D2 verify). Then:
-      - If **B**: tell Hermes — one-line change in `vote.js` + `submit.js`, commit, push, done.
-      - If **A**: work the Custom domains flow; Hermes can walk through it live.
+- [x] ~~**T3 — Check the Cloudflare Deployments tab**~~ — resolved 2026-12-19 as a
+      false alarm: Pretty URLs 308-redirect broke the probe, deploy was current all along.
+- [x] ~~**T4 — Decide D1**~~ — decided: **B**, implemented + deployed (`0eb7add`).
+      Option A remains available as the later proper fix.
 - [ ] **T5 — First-run verification** (after T1–T4, on whichever origin will be canonical):
       1. Open a game page, submit one real test rating (your email is fine).
       2. Confirm the row appears in the Votes tab of the spreadsheet.
@@ -99,8 +104,8 @@ In the Turnstile widget settings (`pnpfinder-rating`), confirm allowed hostnames
 
 ## TASKS — Hermes (awaiting go-ahead)
 
-- [ ] Implement D1 option B if chosen (cross-origin API endpoints in `vote.js`/`submit.js`).
-- [ ] Support D1 option A walkthrough if chosen.
+- [x] ~~Implement D1 option B~~ — done (`0eb7add`), CORS verified, deployed.
+- [ ] Support D1 option A walkthrough if/when chosen.
 - [ ] Fix stale AGENTS.md line: site is `pnpfinder.com` (GitHub Pages) +
       `pnpfinder-lite.pages.dev` (Cloudflare Pages), not `pnpfinder.gonzhome.us`.
 - [ ] After go-live completes: archive or retire this file.
