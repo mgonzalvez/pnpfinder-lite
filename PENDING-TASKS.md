@@ -79,13 +79,9 @@ In the Turnstile widget settings (`pnpfinder-rating`), confirm allowed hostnames
 
 ## TASKS — Martin (dashboard work)
 
-- [ ] **T1 — GitHub repo secrets** (repo → Settings → Secrets and variables → Actions):
-      - `VOTES_SYNC_CREDENTIALS` = entire contents of the service-account JSON file
-      - `VOTES_SPREADSHEET_ID` = the spreadsheet ID (between `/d/` and `/edit`)
-      Names must match exactly (case-sensitive). This is what the failed cron run needs.
-- [ ] **T2 — Verify the workflow goes green:** Actions → "Sync vote-counts.csv from Votes
-      sheet" → Run workflow (manual). Expected: success, commits header-only
-      `data/vote-counts.csv` (no votes yet). Red ✗ runs every 30 min until T1 is done.
+- [x] ~~**T1 — GitHub repo secrets**~~ — done 2026-12-19; both secrets added.
+- [x] ~~**T2 — Verify the workflow goes green**~~ — done: manual run #15 + cron runs
+      #13/#14 all success; `data/vote-counts.csv` header-only as expected (no votes yet).
 - [x] ~~**T3 — Check the Cloudflare Deployments tab**~~ — resolved 2026-12-19 as a
       false alarm: Pretty URLs 308-redirect broke the probe, deploy was current all along.
 - [x] ~~**T4 — Decide D1**~~ — decided: **B**, implemented + deployed (`0eb7add`).
@@ -149,6 +145,6 @@ In the Turnstile widget settings (`pnpfinder-rating`), confirm allowed hostnames
 - [x] Votes tab created in games spreadsheet (header: `Timestamp,Game Key,Game Title,Rating,Name,Email,Status,Source`), never published.
 - [x] Turnstile widget `pnpfinder-rating` created; site key wired (`52d77d1`); secret key → Pages env `TURNSTILE_SECRET_KEY`.
 - [x] Google service account + Sheets API + shared with spreadsheet as Editor; JSON → Pages env `GOOGLE_SERVICE_ACCOUNT_JSON`.
-- [x] `VOTES_SPREADSHEET_ID` → Pages env. (**GitHub secret still missing — T1.**)
+- [x] `VOTES_SPREADSHEET_ID` → Pages env (GitHub secret added 2026-12-19 — T1).
 - [x] KV namespace bound as `VOTES_KV` on the Pages project.
-- [ ] GitHub secrets (`VOTES_SYNC_CREDENTIALS`, `VOTES_SPREADSHEET_ID`) — **T1**.
+- [x] ~~GitHub secrets (`VOTES_SYNC_CREDENTIALS`, `VOTES_SPREADSHEET_ID`)~~ — done 2026-12-19 (T1/T2).
