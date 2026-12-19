@@ -134,8 +134,18 @@ const server = createServer(async (req, res) => {
   }
   try {
     const stat = await readFile(file);
+    let body = stat;
+    // Local dev: blank the Turnstile site key so the widget doesn't try to
+    // render on localhost (hostname not allowed by the widget) — vote.js then
+    // uses its dev-mode path, which the in-process function accepts.
+    if (extname(file) === ".html") {
+      body = Buffer.from(stat.toString("utf8").replace(
+        /name="turnstile-sitekey" content="[^"]*"/,
+        'name="turnstile-sitekey" content=""'
+      ));
+    }
     res.writeHead(200, { "Content-Type": TYPES[extname(file)] || "application/octet-stream", "Cache-Control": "no-store" });
-    res.end(stat);
+    res.end(body);
   } catch {
     res.writeHead(404, { "Content-Type": "text/plain" });
     res.end("Not found");

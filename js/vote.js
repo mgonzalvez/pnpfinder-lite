@@ -134,7 +134,9 @@ function setupTurnstile() {
   };
 
   const script = document.createElement("script");
-  script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
+  // The API only invokes a named callback when the URL carries ?onload=<name>;
+  // render=explicit stops auto-render (we render manually below).
+  script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?onload=__pnpTurnstileOnload&render=explicit";
   script.async = true;
   script.defer = true;
   document.head.appendChild(script);
@@ -154,7 +156,18 @@ function wireForm() {
     const rating = ratingInput ? Number(ratingInput.value) : 0;
     if (!rating) return showError(errorEl, "Please choose a star rating.");
 
-    if (hasSiteKey && !window.turnstile) return showError(errorEl, "Captcha failed to load — please refresh the page.");
+    // Resolve the captcha token before submitting — never send an empty one.
+    let turnstileToken = "dev-mode"; // no sitekey configured (local dev); the server
+                                     // skips verification only when its own secret is unset
+    if (hasSiteKey) {
+      if (!window.turnstile || widgetId == null) {
+        return showError(errorEl, "Captcha failed to load — please refresh the page. If this persists, make sure your browser isn't blocking challenges.cloudflare.com.");
+      }
+      turnstileToken = window.turnstile.getResponse(widgetId) || "";
+      if (!turnstileToken) {
+        return showError(errorEl, "Please complete the captcha (it may have expired) — then submit again.");
+      }
+    }
 
     const payload = {
       gameKey,
@@ -163,9 +176,7 @@ function wireForm() {
       name: ($("#rateName") || {}).value || "",
       email: ($("#rateEmail") || {}).value || "",
       website: ($("#rateHoneypot") || {}).value || "", // honeypot
-      turnstileToken: hasSiteKey && window.turnstile && widgetId != null
-        ? window.turnstile.getResponse(widgetId) || ""
-        : (hasSiteKey ? "" : "dev-mode"),
+      turnstileToken,
     };
 
     const submitBtn = $("#rateSubmit");
