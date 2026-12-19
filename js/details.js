@@ -244,10 +244,12 @@ function renderDetail(row){
   // Reveal
   articleEl.hidden = false;
   mainEl.setAttribute("aria-busy","false");
-  // Announce the real title (vote.js waits for this instead of reading the
-  // <h2> placeholder, which would otherwise resolve with "Game Title").
+  // Announce the real title (vote.js reads the flag / waits for this event;
+  // reading the <h2> placeholder would resolve with "Game Title"). The flag
+  // exists because details.js can finish before vote.js evaluates (module race).
+  window.__pnpGameLoadedTitle = normalizeStr(row["Game Title"]);
   window.dispatchEvent(new CustomEvent("pnp:game-loaded", {
-    detail: { title: normalizeStr(row["Game Title"]) },
+    detail: { title: window.__pnpGameLoadedTitle },
   }));
 }
 
@@ -279,6 +281,7 @@ function renderDetail(row){
     articleEl.hidden = true;
     notFoundEl.hidden = false;
     mainEl.setAttribute("aria-busy","false");
+    window.__pnpGameNotFound = true;
     window.dispatchEvent(new CustomEvent("pnp:game-not-found"));
     return;
   }

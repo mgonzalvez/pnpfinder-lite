@@ -48,6 +48,11 @@ async function init() {
 }
 
 function waitForGame(timeoutMs = 15000) {
+  // Module race: details.js can finish (and fire its event) before this module
+  // evaluates — vote.js imports gamekey.js, so its fetch resolves later. Check
+  // the flags details.js sets, then fall back to waiting for the event.
+  if (window.__pnpGameLoadedTitle) return Promise.resolve(window.__pnpGameLoadedTitle);
+  if (window.__pnpGameNotFound) return Promise.resolve(null);
   return new Promise((resolve) => {
     const timer = setTimeout(() => { cleanup(); resolve(null); }, timeoutMs);
     function onLoaded(e) { cleanup(); resolve((e.detail && e.detail.title) || null); }
