@@ -6,7 +6,15 @@
 import { gameKeyOf } from "./gamekey.js";
 
 const RATE_PREFIX = "rated:";
-const RATE_ENDPOINT = "/api/vote";
+// The rating backend runs on Cloudflare Pages. pnpfinder.com is GitHub Pages
+// (static only, cannot serve /api/*), so from there we call the pages.dev
+// function cross-origin — it allows CORS (ACAO: * + OPTIONS preflight).
+// Any *.pages.dev host and local dev servers use the same-origin relative path.
+const RATE_ENDPOINT = (location.hostname.endsWith(".pages.dev") ||
+                       location.hostname === "localhost" ||
+                       location.hostname === "127.0.0.1")
+  ? "/api/vote"
+  : "https://pnpfinder-lite.pages.dev/api/vote";
 const COUNTS_URL = "/data/vote-counts.csv";
 
 const $ = (s, p = document) => p.querySelector(s);
