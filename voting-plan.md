@@ -33,6 +33,10 @@ Important corrections to the current mental model — they change where votes sh
    (Cloudflare Pages Function, `functions/api/submit.js`), which appends the new row
    **directly to `data/games.csv` in the repo** via the GitHub Contents API (using
    `GITHUB_TOKEN`), and commits images to `uploads/`.
+   **Corrected 2026-12-18 (Martin):** this in-site form is orphaned legacy — nothing
+   links to `submit.html`. The real submission pipeline is the nav's Google Form →
+   "Game Submissions" tab → manual processing → main games sheet → 30-min sync.
+   See `PENDING-TASKS.md` for the corrected model.
 
 2. **Google Sheets is the upstream master for the catalog.** Four GitHub Actions
    (`sync-games.yml`, `submit-tutorial.yml`, `submit-resource.yml`,

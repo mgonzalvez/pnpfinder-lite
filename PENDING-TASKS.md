@@ -27,17 +27,23 @@ _Last updated: 2026-12-18, after first go-live verification pass. Companion docs
 - [ ] **Cloudflare Pages has not deployed the site-key commit** — pages.dev served fresh
       `games.csv` (bot commit 06:23) but `game.html` WITHOUT the site key, 15+ min after
       push `52d77d1`. Deploy status unknown (needs dashboard check).
-- [ ] **pnpfinder.com cannot run the backend at all** (static host) — ratings and the
-      pre-existing `/api/submit` game-submission form both 405 there. Decision needed below.
+- [ ] **pnpfinder.com cannot run the backend at all** (static host) — the rating API
+      405s there; ratings only work on pages.dev until D1 is decided.
+      **Corrected 2026-12-18:** game submissions are NOT affected — the live nav "Submit"
+      opens a Google Form (responses → "Game Submissions" tab → Martin processes → main
+      sheet → sync). No backend involved, works fine on GitHub Pages. The repo's
+      `submit.html` + `/api/submit` + `uploads/` path is orphaned legacy: nothing links
+      to `submit.html` (verified — zero references). Cleanup candidate, see Known issues.
 
 ---
 
 ## DECISIONS NEEDED
 
-### D1 — Domain strategy (the big one)
+### D1 — Domain strategy (ratings only — corrected 2026-12-18)
 
-The rating backend (and the existing submission backend) only run on Cloudflare Pages.
-pnpfinder.com is GitHub Pages. Pick one:
+The rating backend only runs on Cloudflare Pages; pnpfinder.com is GitHub Pages.
+(Game submissions are unaffected — they ride the Google Form → Game Submissions tab
+pipeline, no backend.) Pick one:
 
 - **A — Migrate pnpfinder.com to Cloudflare Pages** (proper end state).
   Pages project → Settings → Custom domains → add `pnpfinder.com` + `www.pnpfinder.com`;
@@ -46,8 +52,8 @@ pnpfinder.com is GitHub Pages. Pick one:
   One origin, everything works on the public domain. ~30 min, DNS care required.
 - **B — Frontend calls the pages.dev API cross-origin** (quick fix; Hermes can implement
   in minutes once chosen). `/api/vote` already returns `Access-Control-Allow-Origin: *`,
-  so a one-line endpoint change in `js/vote.js` works from pnpfinder.com. Same fix
-  needed in `js/submit.js` for the submission form. Downside: two origins serving the
+  so a one-line endpoint change in `js/vote.js` works from pnpfinder.com. (No `submit.js`
+  change needed — that form is orphaned legacy.) Downside: two origins serving the
   same site permanently.
 - **C — Do nothing yet.** Ratings only work on pages.dev; the panel on pnpfinder.com
   shows but errors on submit (generic error message).
@@ -116,10 +122,13 @@ In the Turnstile widget settings (`pnpfinder-rating`), confirm allowed hostnames
 
 ## Known issues / accepted limitations (no action unless they bite)
 
-- **Submission overwrite (pre-existing, unrelated to ratings):** `/api/submit` appends
-  rows to `data/games.csv`, but the 30-min sheet sync replaces that file wholesale —
-  submitted games vanish from the repo CSV unless ported into the sheet. Flagged in
-  `voting-plan.md` §9; would need its own plan if Martin wants submissions to persist.
+- **Orphaned in-site submission form (corrected 2026-12-18):** `submit.html`,
+  `functions/api/submit.js`, and the `uploads/` flow are legacy — the live nav uses a
+  Google Form → "Game Submissions" tab → manual processing → main sheet → sync, which
+  is the real pipeline and works everywhere. The old "submission overwrite" worry
+  (repo CSV rows replaced by the 30-min sheet sync) only applies if someone revives
+  `submit.html`. Cleanup candidate: delete the legacy path, or wire the nav's Submit
+  to it intentionally. Decide separately; not blocking ratings.
 - **Vote keying:** votes key on normalized title (`js/gamekey.js`). Renaming a game in
   the sheet orphans its votes — manual fix: edit the `Game Key` column in the Votes tab.
   Accepted in decision 6; the `Game ID` backfill removes the caveat entirely.
