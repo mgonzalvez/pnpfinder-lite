@@ -295,12 +295,25 @@ function buildFiltersUI(rows){
   ratingWrap.append(ratingLabel, ratingSel);
   frag.appendChild(ratingWrap);
 
+  // "Rated games only" checkbox — orthogonal to sort; hides games with zero votes.
+  const checkWrap = document.createElement("label");
+  checkWrap.className = "filter-check";
+  const checkInput = document.createElement("input");
+  checkInput.type = "checkbox";
+  checkInput.id = "RatedOnly";
+  const checkText = document.createElement("span");
+  checkText.textContent = "Rated games only";
+  checkWrap.append(checkInput, checkText);
+  frag.appendChild(checkWrap);
+  checkInput.addEventListener("change", () => { ratedOnly = checkInput.checked; currentPage = 1; applyFiltersNow(); });
+
   filtersGridEl.appendChild(frag);
 
   $$("#filtersGrid select").forEach(sel => sel.addEventListener("change", handleFilterChange));
 
   clearBtn.addEventListener("click", () => {
     $$("#filtersGrid select").forEach(s=>s.value="");
+    checkInput.checked = false; ratedOnly = false;
     activeFilters={}; currentPage=1; applyFiltersNow();
   });
 
@@ -320,7 +333,13 @@ function handleFilterChange(){ readFiltersFromUI(); currentPage=1; applyFiltersN
 
 const handleSearch = debounce(() => { searchTerm=qEl.value.trim(); currentPage=1; applyFiltersNow(); }, 220);
 
+let ratedOnly = false; // "Rated games only" filter (checkbox in the filters panel)
+
 function rowMatchesFilters(row){
+  if (ratedOnly) {
+    const st = voteStatFor(row);
+    if (!st) return false; // no votes yet -> hidden when the box is checked
+  }
   for (const [col,val] of Object.entries(activeFilters)){
     const cell=row[col];
     if (col===RATING_FILTER_FIELD){
@@ -490,6 +509,18 @@ function paginate(rows){
 }
 
 function badge(text){ const b=document.createElement("span"); b.className="badge"; b.textContent=text; return b; }
+
+/* Full-width divider row for the top-rated view: rated block above, unrated
+   (alphabetical) below. role=listitem keeps the role="list" section valid. */
+function makeCardsDivider(){
+  const div = document.createElement("div");
+  div.className = "cards-divider";
+  div.setAttribute("role", "listitem");
+  const span = document.createElement("span");
+  span.textContent = "Not yet rated — shown alphabetically";
+  div.appendChild(span);
+  return div;
+}
 function linkBtn(href,label){ const a=document.createElement("a"); a.href=href; a.target="_blank"; a.rel="noopener"; a.textContent=label; return a; }
 
 function renderCards(rows){
@@ -498,7 +529,17 @@ function renderCards(rows){
   cardsEl.innerHTML = "";
 
   const frag = document.createDocumentFragment();
+  let prevRated = false;
+  let dividerPlaced = false;
   for (const r of rows) {
+    // Top-rated view: separate the rated block from the unrated tail so the
+    // alphabetical fallback is self-explanatory instead of looking mis-sorted.
+    if (sortBy === "top-rated" && !dividerPlaced && prevRated && !voteStatFor(r)) {
+      frag.appendChild(makeCardsDivider());
+      dividerPlaced = true;
+    }
+    prevRated = Boolean(voteStatFor(r));
+
     const li = document.createElement("article");
     li.className = "card";
     li.setAttribute("role", "listitem");

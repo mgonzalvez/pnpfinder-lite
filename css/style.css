@@ -821,6 +821,40 @@ html[data-theme="dark"]  { --star: #f2c14e; }
 /* Detail-page summary container (hosts .rating-display) */
 .rate-summary { margin: .15rem 0 .85rem; }
 
+/* "Rated games only" checkbox (filters panel) */
+.filter-check {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 42px;
+  font-size: .92rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.filter-check input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent-solid);
+  cursor: pointer;
+}
+
+/* Top-rated view: divider between rated games and the unrated alphabetical tail */
+.cards-divider {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin: .5rem 0;
+  color: var(--muted);
+  font-size: .85rem;
+}
+.cards-divider::before,
+.cards-divider::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--panel-border);
+}
+
 .rate-stars { display: flex; gap: .15rem; margin: .3rem 0 .7rem; }
 .rate-stars .star {
   position: relative;
