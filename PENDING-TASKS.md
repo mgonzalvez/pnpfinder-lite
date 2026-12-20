@@ -133,6 +133,15 @@ In the Turnstile widget settings (`pnpfinder-rating`), confirm allowed hostnames
 
 ## Known issues / accepted limitations (no action unless they bite)
 
+- **Google Drive image hotlinks fail in browsers:** `normalizeImageHost` converts Drive
+  view links to `uc?export=view&id=...`, which serves the image to curl but fails in
+  browser `<img>` (naturalWidth 0 — Google hotlink gating). Both affected cards
+  (Balloon Pop!, Doodle Bash) were migrated to repo-hosted images 2026-12-19
+  (`7b0161c`; sheet cells now point at `pnpfinder.com/img/...`, read-back verified).
+  **For new entries: prefer repo-hosted images or direct image hosts (img.itch.zone
+  etc.); avoid Drive links in the Game Image column.** The converter remains as
+  best-effort for legacy rows.
+
 - **Orphaned in-site submission form (corrected 2026-12-18):** `submit.html`,
   `functions/api/submit.js`, and the `uploads/` flow are legacy — the live nav uses a
   Google Form → "Game Submissions" tab → manual processing → main sheet → sync, which
