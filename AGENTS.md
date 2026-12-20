@@ -39,6 +39,13 @@ Vanilla HTML/CSS/JS. No build step. (`pnpfinder.gonzhome.us` is dead — stale r
 - **Google Sheet "PnPFinder" is the master** for games/tutorials/resources/crowdfunding
   (plus submission-intake tabs and the private `Votes` tab). Sheet headers are raw
   (e.g. `GAME TITLE`, `IMAGE`); sync workflows normalize them to the canonical names.
+  - **Spreadsheet ID:** `1ZqjOa0p7zfnwHqTtQox7zVoL4M5yJ4lu4Cw8zavkAzY`
+    (edit URL: `docs.google.com/spreadsheets/d/<id>/edit`; same value as the
+    `VOTES_SPREADSHEET_ID` GitHub secret / Pages env).
+  - Key tab IDs: `games`=0, `Game submissions`=688552781, `Votes`=348120586.
+  - Direct access: service-account JSON at `~/.secrets/pnpfinder-sheets.json`
+    (Sheets API scope, Editor on the workbook). `gspread` is NOT installed —
+    use `google.oauth2.service_account` + urllib against `sheets.googleapis.com/v4`.
 - Per-tab **published CSVs** feed four 30-min GitHub Actions syncs that normalize and
   **replace** `data/*.csv` wholesale (diff-gated commits).
 - **User submissions:** the nav's Submit opens a **Google Form** → "Game submissions"
@@ -46,8 +53,9 @@ Vanilla HTML/CSS/JS. No build step. (`pnpfinder.gonzhome.us` is dead — stale r
   The in-site `submit.html` + `/api/submit` + `uploads/` flow is **orphaned legacy**
   (nothing links to it, and it cannot work on GitHub Pages).
 - **Direct sheet edits:** the ratings service account has Editor on the whole
-  workbook; `gspread` is installed for system python3. Used 2026-12-19 to fix 7
-  broken Game Image URLs at the source and retire the workflow's image-fix bridge.
+  workbook (credentials + ID: see Data pipeline above; API via google-auth +
+  urllib). Used 2026-12-19 to fix 7 broken Game Image URLs at the source and
+  retire the workflow's image-fix bridge.
 
 ## Design standard
 
