@@ -107,10 +107,10 @@ In the Turnstile widget settings (`pnpfinder-rating`), confirm allowed hostnames
 
 - [x] ~~Implement D1 option B~~ — done (`0eb7add`), CORS verified, deployed.
 - [ ] Support D1 option A walkthrough if/when chosen.
-- [ ] Fix stale AGENTS.md line (site is `pnpfinder.com` GitHub Pages +
+- [x] Fix stale AGENTS.md line (site is `pnpfinder.com` GitHub Pages +
       `pnpfinder-lite.pages.dev` Cloudflare Pages, not `pnpfinder.gonzhome.us`) +
-      add data-pipeline section. **BLOCKED 2026-12-19: AGENTS.md writes need Martin's
-      approval prompt — timed out; proposed text ready, not retried.**
+      add data-pipeline section — done 2026-12-19 after Martin's explicit approval
+      (the protection gate's own prompt had timed out twice before that).
 - [x] Prominent rating display + Top-rated divider + "Rated games only" filter
       (`17c7c8d`, `759f2a5`) — done 2026-12-19.
 - [x] Image-URL fixes at the source + bridge retirement (`62383d4`) — done 2026-12-19.

@@ -2,8 +2,15 @@
 
 ## Stack
 
-Static GitHub Pages site (`pnpfinder.gonzhome.us`) — the **live** PnP Finder.
-Vanilla HTML/CSS/JS plus a Cloudflare Functions folder. No build step.
+Two origins, one repo:
+
+- **pnpfinder.com** — GitHub Pages (static only; DNS at Hover). The public face.
+- **pnpfinder-lite.pages.dev** — Cloudflare Pages: serves the same static site **and**
+  runs `functions/api/*` (vote/submit/echo/ping) with Pages env vars + the `VOTES_KV`
+  binding. The rating API is called cross-origin from pnpfinder.com (CORS-enabled;
+  see `RATE_ENDPOINT` in `js/vote.js`).
+
+Vanilla HTML/CSS/JS. No build step. (`pnpfinder.gonzhome.us` is dead — stale refs.)
 
 ## Key files
 
@@ -12,15 +19,35 @@ Vanilla HTML/CSS/JS plus a Cloudflare Functions folder. No build step.
 | `index.html`, `game.html`, `spotlight.html`, `tutorials.html`, `resources.html`, `crowdfunding.html`, `submit.html` | Pages |
 | `data/` | CSV/JSON game records — source of truth for listings |
 | `js/`, `css/`, `img/` | App code, styling, artwork |
-| `functions/` | Cloudflare Functions (form handling) |
+| `functions/` | Cloudflare Functions (vote/submit/echo/ping) |
+| `tests/` | `vote-smoke.mjs` (dependency-free) + `dev-server.mjs` (local site+API E2E) |
+| `voting-plan.md`, `PENDING-TASKS.md` | ratings design doc + live task tracker |
 | `.nojekyll` | Required so GitHub Pages doesn't strip underscore paths |
 
 ## Critical rules
 
 1. Data lives in `data/` as CSV/JSON. Update the data, not the rendered markup.
+   **But `data/*.csv` are regenerated from the Google Sheet by 30-min Actions syncs —
+   repo-side CSV edits get overwritten. Fix the sheet** (directly via the Sheets API,
+   or manually), not the repo copy.
 2. New images must be committed (`git add`) — untracked images 404 on the live site.
 3. This repo is the canonical finder; `pnpfinder-beta` is the experimental branch.
    Keep the two schemas compatible.
+
+## Data pipeline
+
+- **Google Sheet "PnPFinder" is the master** for games/tutorials/resources/crowdfunding
+  (plus submission-intake tabs and the private `Votes` tab). Sheet headers are raw
+  (e.g. `GAME TITLE`, `IMAGE`); sync workflows normalize them to the canonical names.
+- Per-tab **published CSVs** feed four 30-min GitHub Actions syncs that normalize and
+  **replace** `data/*.csv` wholesale (diff-gated commits).
+- **User submissions:** the nav's Submit opens a **Google Form** → "Game submissions"
+  tab → Martin processes rows into the games tab manually → sync carries them live.
+  The in-site `submit.html` + `/api/submit` + `uploads/` flow is **orphaned legacy**
+  (nothing links to it, and it cannot work on GitHub Pages).
+- **Direct sheet edits:** the ratings service account has Editor on the whole
+  workbook; `gspread` is installed for system python3. Used 2026-12-19 to fix 7
+  broken Game Image URLs at the source and retire the workflow's image-fix bridge.
 
 ## Design standard
 
@@ -44,11 +71,11 @@ Google service account) + `js/vote.js` (star picker on `game.html`) + `sync-vote
 
 - **PII rule:** voter names/emails live ONLY in the private Votes sheet. Never publish
   that tab, never commit vote rows to the repo.
-- **Setup required before ratings go live** (one-time, Martin's dashboard):
-  1. Cloudflare Turnstile widget → put the site key in `game.html`'s
+- **Setup (COMPLETED 2026-12-19 — kept for reference):**
+  1. Cloudflare Turnstile widget → site key in `game.html`'s
      `turnstile-sitekey` meta; secret key → Pages env `TURNSTILE_SECRET_KEY`.
-  2. Google service account (Sheets API enabled) → share the Votes tab with it
-     (Viewer); JSON → Pages env `GOOGLE_SERVICE_ACCOUNT_JSON`.
+  2. Google service account (Sheets API enabled) → share the **spreadsheet** with it
+     (Editor — whole workbook); JSON → Pages env `GOOGLE_SERVICE_ACCOUNT_JSON`.
   3. Pages env: `VOTES_SPREADSHEET_ID` (the spreadsheet's real ID — the published
      `/e/2PACX-…` URL does not contain it), `VOTES_SHEET_TAB` (default `Votes`).
      Create a KV binding named `VOTES_KV` for dup-check + rate limits.
