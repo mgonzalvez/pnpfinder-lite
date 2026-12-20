@@ -216,6 +216,8 @@ textarea:focus-visible {
   left: 0;
   z-index: 60;
   min-width: 210px;
+  max-height: 65vh;          /* 9 tools now — scroll rather than overflow short screens */
+  overflow-y: auto;
   display: grid;
   gap: 2px;
   padding: .4rem;
