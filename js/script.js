@@ -56,8 +56,17 @@ const RANGEISH_FIELDS = new Set(["Number of Players","Playtime","Age Range"]);
 const FREEPAID_FIELD = "Free or Paid";
 
 /* Sorting */
-const SORT_DEFAULT = "relevance"; // relevance | newest | az | release-asc
+const SORT_DEFAULT = "relevance"; // relevance | newest | az | release-asc | top-rated
 let sortBy = localStorage.getItem("sortBy") || SORT_DEFAULT;
+
+/* Read-only URL params (ui-update-plan.md D7): ?sort=top-rated&rated=1 —
+   one-shot view behind "See all rated games"; session-only, not persisted. */
+const URL_SORTS = new Set(["relevance", "newest", "az", "release-asc", "top-rated"]);
+const URL_PARAMS = new URLSearchParams(location.search);
+{
+  const s = URL_PARAMS.get("sort");
+  if (s && URL_SORTS.has(s)) sortBy = s;
+}
 
 /* Theme */
 const THEME_KEY = "theme";
@@ -139,6 +148,16 @@ const debounce = (fn, ms=250) => { let t; return (...a)=>{clearTimeout(t); t=set
 function normalizeStr(v){ return (v ?? "").toString().trim(); }
 function isEmpty(v){ return v == null || String(v).trim() === ""; }
 function parseNumber(v){ const n=Number(String(v).replace(/[^\d.\-]/g,"")); return Number.isFinite(n)?n:null; }
+
+/* Display formatters (ui-update-plan.md §4.4): pluralization + compact playtime */
+function formatPlayers(v){
+  const s = normalizeStr(v);
+  if (!s) return "";
+  return s === "1" ? "1 player" : `${s} players`;
+}
+function formatPlaytime(v){
+  return normalizeStr(v).replace(/\s*mins?(?:utes)?\b/i, " min");
+}
 
 /* ---------- Range-ish helpers ---------- */
 function parseRangeish(value){
@@ -301,6 +320,7 @@ function buildFiltersUI(rows){
   const checkInput = document.createElement("input");
   checkInput.type = "checkbox";
   checkInput.id = "RatedOnly";
+  checkInput.checked = ratedOnly; // honors ?rated=1 from "See all rated games"
   const checkText = document.createElement("span");
   checkText.textContent = "Rated games only";
   checkWrap.append(checkInput, checkText);
@@ -333,7 +353,7 @@ function handleFilterChange(){ readFiltersFromUI(); currentPage=1; applyFiltersN
 
 const handleSearch = debounce(() => { searchTerm=qEl.value.trim(); currentPage=1; applyFiltersNow(); }, 220);
 
-let ratedOnly = false; // "Rated games only" filter (checkbox in the filters panel)
+let ratedOnly = URL_PARAMS.get("rated") === "1"; // "Rated games only" filter (checkbox in the filters panel; seedable via ?rated=1)
 
 function rowMatchesFilters(row){
   if (ratedOnly) {
@@ -433,9 +453,16 @@ function sortRows(rows){
 
 /* ---------- Pagination UI (ellipses + page count) ---------- */
 
+/* Sort context for the results meta line (ui-update-plan.md §4.5) */
+const SORT_LABELS = {
+  newest: "Newest", az: "A–Z",
+  "release-asc": "Release Year (oldest)", "top-rated": "Top rated"
+};
+
 function renderPager(total, totalPages) {
+  const sortNote = SORT_LABELS[sortBy] ? ` • sorted by ${SORT_LABELS[sortBy]}` : "";
   resultsMetaEl.textContent =
-    `${total.toLocaleString()} game${total === 1 ? "" : "s"} • Page ${currentPage} of ${totalPages}`;
+    `${total.toLocaleString()} game${total === 1 ? "" : "s"}${sortNote} • Page ${currentPage} of ${totalPages}`;
 
   pagerEl.hidden = totalPages <= 1;
 
@@ -523,6 +550,97 @@ function makeCardsDivider(){
 }
 function linkBtn(href,label){ const a=document.createElement("a"); a.href=href; a.target="_blank"; a.rel="noopener"; a.textContent=label; return a; }
 
+/* ---------- Top-rated shelf (ui-update-plan.md §4.1) ----------
+   Curated band above the catalog: games with >= MIN_VOTES_FOR_TOP_RATED
+   votes, ranked avg desc -> votes desc -> title. Below SHELF_MIN_RATED
+   rated games the head/row hide themselves and the invite line stands alone. */
+const SHELF_SIZE = 6;
+const SHELF_MIN_RATED = 3;
+
+function buildShelf(){
+  const section = document.getElementById("topRated");
+  const head = document.getElementById("topRatedHead");
+  const row = document.getElementById("topRatedRow");
+  const metaEl = document.getElementById("topRatedMeta");
+  if (!section || !head || !row || !metaEl) return;
+
+  const rated = rawRows
+    .map(r => ({ row: r, stat: voteStatFor(r) }))
+    .filter(x => x.stat && x.stat.votes >= MIN_VOTES_FOR_TOP_RATED)
+    .sort((a, b) =>
+      (b.stat.avg - a.stat.avg) ||
+      (b.stat.votes - a.stat.votes) ||
+      safeLower(a.row["Game Title"]).localeCompare(safeLower(b.row["Game Title"]), undefined, { numeric: true, sensitivity: "base" }));
+
+  section.hidden = false;
+
+  if (rated.length < SHELF_MIN_RATED) {
+    head.hidden = true;
+    row.hidden = true;
+    return;
+  }
+
+  const totalVotes = rated.reduce((n, x) => n + x.stat.votes, 0);
+  metaEl.textContent = `${rated.length} game${rated.length === 1 ? "" : "s"} rated • ${totalVotes} rating${totalVotes === 1 ? "" : "s"}`;
+
+  row.innerHTML = "";
+  rated.slice(0, SHELF_SIZE).forEach((x, i) => {
+    const r = x.row;
+    const title = normalizeStr(r["Game Title"]) || "Untitled";
+
+    const card = document.createElement("a");
+    card.className = "tr-card";
+    card.href = `/game.html?id=${encodeURIComponent(r._idx)}`;
+    card.setAttribute("role", "listitem");
+
+    const rank = document.createElement("span");
+    rank.className = "tr-rank";
+    rank.textContent = String(i + 1).padStart(2, "0");
+    rank.setAttribute("aria-hidden", "true");
+
+    const cover = document.createElement("div");
+    cover.className = "tr-cover";
+    const imgURL = getImageUrl(r);
+    if (imgURL) {
+      const img = document.createElement("img");
+      img.src = imgURL;
+      img.alt = "";
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.referrerPolicy = "no-referrer";
+      img.onerror = () => { img.remove(); cover.classList.add("no-img"); };
+      cover.appendChild(img);
+    } else {
+      cover.classList.add("no-img");
+    }
+    const fallback = document.createElement("span");
+    fallback.className = "tr-cover-fallback";
+    fallback.textContent = title;
+    fallback.setAttribute("aria-hidden", "true");
+    cover.appendChild(fallback);
+
+    const h = document.createElement("h3");
+    h.className = "tr-title";
+    h.textContent = title;
+
+    card.append(rank, cover, h);
+
+    const ratingEl = ratingDisplayEl(x.stat);
+    if (ratingEl) card.append(ratingEl);
+
+    const metaLine = [formatPlayers(r["Number of Players"]), formatPlaytime(r["Playtime"])]
+      .filter(Boolean).join(" • ");
+    if (metaLine) {
+      const ml = document.createElement("div");
+      ml.className = "tr-meta-line";
+      ml.textContent = metaLine;
+      card.append(ml);
+    }
+
+    row.appendChild(card);
+  });
+}
+
 function renderCards(rows){
   const asList = currentView === "list";
   cardsEl.classList.toggle("list", asList);
@@ -549,6 +667,7 @@ function renderCards(rows){
     const shortDesc = normalizeStr(r["One-Sentence Short Description"]);
     const category  = normalizeStr(r["Game Category"]);
     const players   = normalizeStr(r["Number of Players"]);
+    const playtime  = normalizeStr(r["Playtime"]);
     const imgURL    = getImageUrl(r);
     const detailsHref = `/game.html?id=${encodeURIComponent(r._idx)}`;
 
@@ -585,7 +704,8 @@ function renderCards(rows){
 
     const meta = document.createElement("div"); meta.className = "meta";
     if (category) meta.appendChild(badge(category));
-    if (players)  meta.appendChild(badge(`${players} players`));
+    if (players)  meta.appendChild(badge(formatPlayers(players)));
+    if (playtime) meta.appendChild(badge(formatPlaytime(playtime)));
     const ratingEl = ratingDisplayEl(voteStatFor(r) || { votes: 0, avg: 0 });
 
     const links = document.createElement("div"); links.className = "links";
@@ -708,5 +828,6 @@ function setView(mode){
   });
 
   buildFiltersUI(rawRows);
+  buildShelf();
   applyFiltersNow();
 })();

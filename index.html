@@ -18,7 +18,7 @@
       document.documentElement.style.colorScheme = theme;
     })();
   </script>
-  <link rel="stylesheet" href="/css/style.css?v=20261219.3" />
+  <link rel="stylesheet" href="/css/style.css?v=20261220.1" />
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js" defer></script>
   <script type="module" src="/js/script.js" defer></script>
 </head>
@@ -82,6 +82,16 @@
   </header>
 
   <main id="main" class="wrap" role="main" aria-busy="true">
+    <section id="topRated" class="top-rated" hidden aria-labelledby="topRatedHeading">
+      <div class="tr-head" id="topRatedHead">
+        <h2 id="topRatedHeading">Top rated</h2>
+        <span class="tr-meta" id="topRatedMeta"></span>
+      </div>
+      <div class="tr-row" id="topRatedRow" role="list" aria-label="Top rated games"></div>
+      <p class="tr-invite">Found a game worth printing? Rate it — takes 10 seconds, no account needed.
+        <a href="/?sort=top-rated&amp;rated=1">See all rated games →</a></p>
+    </section>
+
     <details class="filters" open>
       <summary>Filters</summary>
       <form id="filtersForm">

@@ -512,8 +512,16 @@ button:active, .btn:active { transform: scale(0.98); }
 .card h3 { margin: 0; font-size: 1.1rem; font-weight: 600; line-height: 1.25; }
 .card h3 a { color: var(--ink); text-decoration: none; }
 .card h3 a:hover { color: var(--accent); }
-.card .subtitle { color: var(--muted); font-size: .92rem; }
-.card .desc { color: var(--text-secondary); font-size: .95rem; }
+.card .subtitle {
+  color: var(--muted); font-size: .92rem;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1;
+  overflow: hidden;
+}
+.card .desc {
+  color: var(--text-secondary); font-size: .95rem;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+  overflow: hidden;
+}
 
 .card .meta { display: flex; flex-wrap: wrap; gap: .35rem .5rem; }
 
@@ -977,3 +985,98 @@ html[data-theme="dark"]  { --star: #f2c14e; }
   }
   .site-header { backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
+
+/* ===== Top-rated shelf (index — ui-update-plan.md §4.1) =====
+   Prominence via scale + the --star token, per the flat standard:
+   no gradients, no glow, no hover-lift. Reuses the shared
+   .rating-display component at a larger size. */
+.top-rated { margin: 0 0 1.6rem; }
+.top-rated[hidden], .tr-head[hidden], .tr-row[hidden] { display: none; }
+.tr-head {
+  display: flex; align-items: baseline; gap: .65rem; flex-wrap: wrap;
+  margin: 0 0 .8rem;
+}
+.tr-head h2 {
+  margin: 0; font-size: 1.35rem; font-weight: 600;
+  letter-spacing: -.01em; text-wrap: balance;
+}
+.tr-meta {
+  font-family: var(--mono); font-size: .75rem; color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.tr-row {
+  display: flex; gap: .65rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: .35rem;
+}
+.tr-card {
+  scroll-snap-align: start;
+  flex: 0 0 150px;
+  position: relative;
+  display: flex; flex-direction: column;
+  padding: .5rem;
+  background: var(--surface-solid);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  color: inherit; text-decoration: none;
+  transition: border-color .15s ease;
+}
+.tr-card:hover { border-color: var(--border-strong); }
+.tr-rank {
+  position: absolute; top: .9rem; left: .9rem; z-index: 1;
+  font-family: var(--mono); font-size: .65rem;
+  color: var(--text-secondary);
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: .05rem .35rem;
+  font-variant-numeric: tabular-nums;
+}
+.tr-cover {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--surface-muted);
+  border: 1px solid var(--panel-border);
+}
+.tr-cover img {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover; display: block;
+}
+.tr-cover-fallback {
+  display: none;
+  position: absolute; inset: 0;
+  align-items: center; justify-content: center; text-align: center;
+  padding: .5rem;
+  font-size: .68rem; line-height: 1.3; color: var(--muted);
+}
+.tr-cover.no-img .tr-cover-fallback { display: flex; }
+.tr-title {
+  margin: .5rem 0 .1rem;
+  font-size: .8rem; font-weight: 600; line-height: 1.25;
+  display: -webkit-box; -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2; line-clamp: 2;
+  overflow: hidden;
+  min-height: 2.5em;
+}
+.tr-card .rating-display { gap: .35rem; margin: .3rem 0 .15rem; }
+.tr-card .rd-stars { font-size: 1rem; letter-spacing: .03em; }
+.tr-card .rd-score { font-size: 1.3rem; }
+.tr-card .rd-word { font-size: .85rem; }
+.tr-card .rd-count { font-size: .72rem; }
+.tr-meta-line {
+  margin-top: auto;
+  font-family: var(--mono); font-size: .65rem; color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.tr-invite {
+  margin: .75rem 0 0;
+  font-size: .82rem; line-height: 1.5; color: var(--text-secondary);
+}
+.tr-invite a { color: var(--accent); font-weight: 600; text-decoration: none; }
+.tr-invite a:hover { text-decoration: underline; }
