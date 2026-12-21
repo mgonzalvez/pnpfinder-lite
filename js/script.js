@@ -133,13 +133,9 @@ const cardsEl = $("#cards");
 const pagerEl = $("#pager");
 const pageNumsEl = $("#pageNumbers");
 const resultsMetaEl = $("#resultsMeta");
-const filtersGridEl = $("#filtersGrid");
-const filtersForm = $("#filtersForm");
 const qEl = $("#q");
 const viewCardsBtn = $("#viewCards");
 const viewListBtn = $("#viewList");
-const clearBtn = $("#clearFilters");
-const applyBtn = $("#applyFilters");
 const mainEl = $("#main");
 const sortEl = $("#sortBy");
 
@@ -295,24 +291,42 @@ function createSelect(column, options){
   return wrap;
 }
 
+/* Filter panel groups (ui-update-plan.md §4.2). Columns map to a group host;
+   anything unmapped falls back to groupCraft with a console warning so no
+   filter can silently vanish. Rating controls stay in Quality until D3
+   decides whether they become toolbar chips. */
+const FILTER_GROUP_HOSTS = {
+  "Number of Players": "groupWho", "Playtime": "groupWho", "Age Range": "groupWho",
+  "Theme": "groupType", "Main Mechanism": "groupType", "Gameplay Complexity": "groupType",
+  "Curated Lists": "groupType",
+  "PnP Crafting Challenge Level": "groupCraft", "Free or Paid": "groupCraft",
+  "Release Year": "groupCraft", "Languages": "groupCraft",
+};
+
 function buildFiltersUI(rows){
-  filtersGridEl.innerHTML="";
-  const frag=document.createDocumentFragment();
-  for (const col of FILTER_COLUMNS){
-    if (URL_FIELDS.has(col)) continue;
-    const opts=collectUniqueOptions(rows, col);
-    const sel=createSelect(col, opts);
-    frag.appendChild(sel);
+  const hosts = {};
+  for (const id of ["groupWho", "groupType", "groupCraft", "groupQuality"]){
+    const el = document.getElementById(id);
+    el.innerHTML = "";
+    hosts[id] = el;
   }
 
-  // Rating filter — computed from vote-counts.csv, not a sheet column.
+  for (const col of FILTER_COLUMNS){
+    if (URL_FIELDS.has(col)) continue;
+    const hostId = FILTER_GROUP_HOSTS[col];
+    if (!hostId) console.warn("pnpfinder: no filter group for column:", col);
+    const opts = collectUniqueOptions(rows, col);
+    hosts[hostId || "groupCraft"].appendChild(createSelect(col, opts));
+  }
+
+  // Quality group — Rating filter, computed from vote-counts.csv, not a sheet column.
   const ratingWrap=document.createElement("div"); ratingWrap.className="select";
   const ratingLabel=document.createElement("label"); ratingLabel.setAttribute("for","Minimum_rating"); ratingLabel.textContent="Minimum rating";
   const ratingSel=document.createElement("select"); ratingSel.id="Minimum_rating"; ratingSel.name=RATING_FILTER_FIELD;
   const ratingAny=document.createElement("option"); ratingAny.value=""; ratingAny.textContent="Any"; ratingSel.appendChild(ratingAny);
   for (const n of ["1","2","3","4","5"]){ const o=document.createElement("option"); o.value=n; o.textContent=n+"+"; ratingSel.appendChild(o); }
   ratingWrap.append(ratingLabel, ratingSel);
-  frag.appendChild(ratingWrap);
+  hosts.groupQuality.appendChild(ratingWrap);
 
   // "Rated games only" checkbox — orthogonal to sort; hides games with zero votes.
   const checkWrap = document.createElement("label");
@@ -324,32 +338,125 @@ function buildFiltersUI(rows){
   const checkText = document.createElement("span");
   checkText.textContent = "Rated games only";
   checkWrap.append(checkInput, checkText);
-  frag.appendChild(checkWrap);
+  hosts.groupQuality.appendChild(checkWrap);
   checkInput.addEventListener("change", () => { ratedOnly = checkInput.checked; currentPage = 1; applyFiltersNow(); });
 
-  filtersGridEl.appendChild(frag);
+  $$("#filtersPanel select").forEach(sel => sel.addEventListener("change", handleFilterChange));
 
-  $$("#filtersGrid select").forEach(sel => sel.addEventListener("change", handleFilterChange));
-
-  clearBtn.addEventListener("click", () => {
-    $$("#filtersGrid select").forEach(s=>s.value="");
-    checkInput.checked = false; ratedOnly = false;
-    activeFilters={}; currentPage=1; applyFiltersNow();
-  });
-
-  filtersForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-    readFiltersFromUI(); currentPage=1; applyFiltersNow();
-  });
+  // Disclosure button — replaces the old always-open panel + Apply/Clear buttons.
+  // Filters apply live on change (that was always the behavior); Apply was a no-op.
+  const fBtn = document.getElementById("filtersBtn");
+  const fPanel = document.getElementById("filtersPanel");
+  if (fBtn && fPanel){
+    fBtn.addEventListener("click", () => {
+      const open = fPanel.hidden;
+      fPanel.hidden = !open;
+      fBtn.setAttribute("aria-expanded", String(open));
+    });
+  }
+  const emptyClear = document.getElementById("emptyClear");
+  if (emptyClear) emptyClear.addEventListener("click", clearAllFilters);
 }
 
 function readFiltersFromUI(){
   const newFilters={};
-  $$("#filtersGrid select").forEach(sel => { const col=sel.name; const val=sel.value; if (!isEmpty(val)) newFilters[col]=val; });
+  $$("#filtersPanel select").forEach(sel => { const col=sel.name; const val=sel.value; if (!isEmpty(val)) newFilters[col]=val; });
   activeFilters=newFilters;
 }
 
 function handleFilterChange(){ readFiltersFromUI(); currentPage=1; applyFiltersNow(); }
+
+function clearAllFilters(){
+  $$("#filtersPanel select").forEach(s => { s.value = ""; });
+  const ratedBox = document.getElementById("RatedOnly");
+  if (ratedBox) ratedBox.checked = false;
+  ratedOnly = false;
+  activeFilters = {};
+  if (qEl) qEl.value = "";
+  searchTerm = "";
+  currentPage = 1;
+  applyFiltersNow();
+}
+
+/* ---------- Active filter chips + count badge (ui-update-plan.md §4.2) ----------
+   Collapsible panel must never cause amnesia: every applied filter renders as a
+   removable chip above the results, plus one Clear all. */
+const RATED_ONLY_KEY = "__ratedOnly";
+const CHIP_LABELS = {
+  "Number of Players": "Players", "Playtime": "Playtime", "Age Range": "Age",
+  "Theme": "Theme", "Main Mechanism": "Mechanism", "Gameplay Complexity": "Complexity",
+  "Curated Lists": "List", "PnP Crafting Challenge Level": "Crafting",
+  "Free or Paid": "Cost", "Release Year": "Year", "Languages": "Language",
+};
+
+function activeFilterEntries(){
+  const entries = Object.entries(activeFilters).filter(([, v]) => !isEmpty(v));
+  if (ratedOnly) entries.push([RATED_ONLY_KEY, ""]);
+  return entries;
+}
+
+function chipText(key, value){
+  if (key === RATED_ONLY_KEY) return "Rated only";
+  // RATING_FILTER_FIELD resolved at render time (const defined later in file)
+  const label = key === RATING_FILTER_FIELD ? "Min rating" : (CHIP_LABELS[key] || key);
+  let v = value;
+  if (key === RATING_FILTER_FIELD) v = value + "+";
+  else if (key === "Playtime") v = formatPlaytime(value);
+  return `${label}: ${v}`;
+}
+
+function updateFiltersCount(){
+  const badge = document.getElementById("filtersCount");
+  if (!badge) return;
+  const n = activeFilterEntries().length;
+  badge.hidden = n === 0;
+  badge.textContent = String(n);
+}
+
+function renderActiveChips(){
+  const wrap = document.getElementById("activeChips");
+  if (!wrap) return;
+  wrap.innerHTML = "";
+  const entries = activeFilterEntries();
+  wrap.hidden = entries.length === 0;
+  if (!entries.length) return;
+
+  for (const [key, value] of entries){
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "chip";
+    const labelSpan = document.createElement("span");
+    labelSpan.className = "chip-label";
+    labelSpan.textContent = chipText(key, value);
+    const x = document.createElement("span");
+    x.className = "chip-x";
+    x.setAttribute("aria-hidden", "true");
+    x.textContent = "×";
+    chip.append(labelSpan, x);
+    chip.setAttribute("aria-label", "Remove filter: " + chipText(key, value));
+    chip.addEventListener("click", () => {
+      if (key === RATED_ONLY_KEY){
+        ratedOnly = false;
+        const box = document.getElementById("RatedOnly");
+        if (box) box.checked = false;
+      } else {
+        const sel = $$("#filtersPanel select").find(s => s.name === key);
+        if (sel) sel.value = "";
+        readFiltersFromUI();
+      }
+      currentPage = 1;
+      applyFiltersNow();
+    });
+    wrap.appendChild(chip);
+  }
+
+  const clear = document.createElement("button");
+  clear.type = "button";
+  clear.className = "chip chip-clear";
+  clear.textContent = "Clear all";
+  clear.addEventListener("click", clearAllFilters);
+  wrap.appendChild(clear);
+}
 
 const handleSearch = debounce(() => { searchTerm=qEl.value.trim(); currentPage=1; applyFiltersNow(); }, 220);
 
@@ -461,8 +568,9 @@ const SORT_LABELS = {
 
 function renderPager(total, totalPages) {
   const sortNote = SORT_LABELS[sortBy] ? ` • sorted by ${SORT_LABELS[sortBy]}` : "";
-  resultsMetaEl.textContent =
-    `${total.toLocaleString()} game${total === 1 ? "" : "s"}${sortNote} • Page ${currentPage} of ${totalPages}`;
+  resultsMetaEl.textContent = total === 0
+    ? `0 games${sortNote}`
+    : `${total.toLocaleString()} game${total === 1 ? "" : "s"}${sortNote} • Page ${currentPage} of ${totalPages}`;
 
   pagerEl.hidden = totalPages <= 1;
 
@@ -761,9 +869,18 @@ function applyFiltersNow(showBusy=true){
   const { total, totalPages, pageRows } = paginate(sorted);
 
   // 4) render
-  renderCards(pageRows);
+  const emptyEl = document.getElementById("emptyState");
+  if (pageRows.length === 0){
+    cardsEl.innerHTML = "";
+    if (emptyEl) emptyEl.hidden = false;
+  } else {
+    if (emptyEl) emptyEl.hidden = true;
+    renderCards(pageRows);
+  }
   renderPager(total, totalPages);
   wirePagerButtons(totalPages);
+  renderActiveChips();
+  updateFiltersCount();
 
   mainEl.setAttribute("aria-busy","false");
 }

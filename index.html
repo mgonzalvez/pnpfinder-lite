@@ -18,7 +18,7 @@
       document.documentElement.style.colorScheme = theme;
     })();
   </script>
-  <link rel="stylesheet" href="/css/style.css?v=20261220.1" />
+  <link rel="stylesheet" href="/css/style.css?v=20261220.3" />
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js" defer></script>
   <script type="module" src="/js/script.js" defer></script>
 </head>
@@ -59,22 +59,6 @@
         <input id="q" type="search" placeholder="Search title, designer, publisher, description…" autocomplete="off" />
       </div>
 
-      <div class="view-toggle" role="group" aria-label="View mode">
-        <button id="viewCards" class="toggle" aria-pressed="true">Cards</button>
-        <button id="viewList" class="toggle" aria-pressed="false">List</button>
-      </div>
-
-      <div class="sort">
-        <label for="sortBy" class="sr-only">Sort by</label>
-        <select id="sortBy" aria-label="Sort by">
-          <option value="relevance">Relevance</option>
-          <option value="newest">Newest</option>
-          <option value="az">A–Z</option>
-          <option value="release-asc">Release Year (oldest)</option>
-          <option value="top-rated">Top rated</option>
-        </select>
-      </div>
-
       <div class="theme">
         <button id="themeToggle" class="toggle" aria-pressed="false" title="Switch to light mode">Dark</button>
       </div>
@@ -92,19 +76,55 @@
         <a href="/?sort=top-rated&amp;rated=1">See all rated games →</a></p>
     </section>
 
-    <details class="filters" open>
-      <summary>Filters</summary>
-      <form id="filtersForm">
-        <div id="filtersGrid" class="filters-grid" aria-live="polite"></div>
-
-        <div class="filter-actions">
-          <button type="button" id="clearFilters" class="secondary">Clear</button>
-          <button type="submit" id="applyFilters" class="primary">Apply</button>
+    <div class="results-bar">
+      <div class="results-bar-row">
+        <button type="button" class="filters-btn" id="filtersBtn" aria-expanded="false" aria-controls="filtersPanel">
+          Filters<span class="filters-count" id="filtersCount" hidden>0</span>
+        </button>
+        <span class="results-bar-spacer" aria-hidden="true"></span>
+        <div class="sort">
+          <label for="sortBy" class="sr-only">Sort by</label>
+          <select id="sortBy" aria-label="Sort by">
+            <option value="relevance">Relevance</option>
+            <option value="newest">Newest</option>
+            <option value="az">A–Z</option>
+            <option value="release-asc">Release Year (oldest)</option>
+            <option value="top-rated">Top rated</option>
+          </select>
         </div>
-      </form>
-    </details>
+        <div class="view-toggle" role="group" aria-label="View mode">
+          <button id="viewCards" class="toggle" aria-pressed="true">Cards</button>
+          <button id="viewList" class="toggle" aria-pressed="false">List</button>
+        </div>
+      </div>
+      <div class="filters-panel" id="filtersPanel" role="group" aria-label="Filters" hidden>
+        <fieldset class="filter-group">
+          <legend>Players &amp; time</legend>
+          <div class="group-grid" id="groupWho"></div>
+        </fieldset>
+        <fieldset class="filter-group">
+          <legend>Game type</legend>
+          <div class="group-grid" id="groupType"></div>
+        </fieldset>
+        <fieldset class="filter-group">
+          <legend>Craft &amp; access</legend>
+          <div class="group-grid" id="groupCraft"></div>
+        </fieldset>
+        <fieldset class="filter-group">
+          <legend>Quality</legend>
+          <div class="group-grid" id="groupQuality"></div>
+        </fieldset>
+      </div>
+    </div>
+
+    <div id="activeChips" class="active-chips" hidden></div>
 
     <div id="resultsMeta" class="results-meta" aria-live="polite"></div>
+
+    <div id="emptyState" class="empty-state" hidden>
+      <span>No games match.</span>
+      <button type="button" id="emptyClear" class="secondary">Clear all</button>
+    </div>
 
     <section id="cards" class="cards" role="list"></section>
 
