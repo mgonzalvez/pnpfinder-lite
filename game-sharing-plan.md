@@ -4,8 +4,9 @@
 **Ask (Martin):** game detail pages should have proper URLs and show thumbnail +
 game details when the link is pasted into messaging apps — "first class
 citizens and not just a url with a title."
-**Status:** PLAN — decisions D-S1–D-S6 open (recommendations below); no code
-until approved.
+**Status:** DECISIONS LOCKED (all recs, 2026-12-21) · **Phase A built +
+verified** — commits `" + sha1 + "` (code) + `" + sha2 + "` (generated tree),
+push pending · Phases B/C not started
 **Companion docs:** `game-details-plan.md` (detail-page design record),
 `AGENTS.md` (stack + data pipeline), `PENDING-TASKS.md` (row-index link caveat
 this plan largely resolves).
@@ -274,3 +275,30 @@ natively; matches the canonical form exactly, no redirect ambiguity).
 - Game ID column backfill (Phase C synergy only).
 - pnpfinder-beta (generated tree is additive; beta unaffected until merged).
 - Comments/votes/ratings behavior (untouched).
+
+## 10. Phase A verification notes (2026-12-21, local dev server + curl)
+
+- Generator: 775 pages, 0 warnings (every game has description + image);
+  all six collision bases suffixed correctly (the-promise/-2, fablepath/-2,
+  lizard-s-lair/-2, luna-mare…, rome-vs-carthage…, hair-of-the-dog…);
+  re-run produces byte-identical output (md5 of the tree) — the CI
+  diff-gate will stay quiet. generator-smoke 31/31; votes/comments/related
+  smokes unaffected (22/23/16).
+- Generated page meta (curl): real <title>, canonical == og:url == the pasted
+  URL, og:title/og:image (real cover), twitter:card summary_large_image,
+  <body data-game-slug>; HTTP 200 via dev-server directory resolution.
+- Slug resolution E2E: /game/agent-decker/ renders the full app (hero chips,
+  related row); collision pages render their games; unknown slug -> clean
+  server 404 (correct static-hosting behavior); legacy ?id=0 renders AND
+  gains the client-side title; invalid ?id= still shows the app not-found.
+- Link switch: index cards + shelf + related all emit /game/<slug>/; zero
+  game.html?id= links remain on the index; click-through lands on the pretty
+  URL and renders.
+- Fixture note: the-promise and the-promise-2 are two DISTINCT catalog rows
+  (rows 32 and 831, both "The Promise" by Raoul Schaupp) — a real duplicate
+  in the sheet, not a generator artifact.
+- Two smoke-fixture bugs caught pre-commit (unquoted multi-line CSV field in
+  the parser test; a stale expected string after making buildPage
+  attribute-aware) — code was right, fixtures were wrong; fixed and re-green.
+- Post-push (pending): live OG check via curl on pnpfinder.com, workflow
+  generate-job first run, and Martin's phone test (iMessage/WhatsApp pastes).
