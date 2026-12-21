@@ -143,10 +143,10 @@ function qualityFactor(voteStats, row){
    overlap > playtime/complexity fallback. Max two fragments, plain words. */
 function matchReasons(cur, row){
   const out = [];
+  // Shared lists become individual pills — no "Shares" wrapper (§5.5 revision:
+  // Martin — the sentence form was wordy/clunky; pills show common elements)
   const lists = sharedPhrases(cur["Curated Lists"], row["Curated Lists"]);
-  if (lists.length) {
-    out.push(lists.length === 1 ? `Shares ${lists[0]}` : `Shares ${lists[0]} +${lists.length - 1}`);
-  }
+  for (const l of lists) { if (out.length >= 2) break; out.push(l); }
   if (out.length < 2) {
     const mech = sharedPhrases(cur["Main Mechanism"], row["Main Mechanism"]);
     if (mech.length) out.push(mech[0]);
@@ -162,7 +162,7 @@ function matchReasons(cur, row){
   if (out.length < 2) {
     const cp = parseRange(cur["Number of Players"]), rp = parseRange(row["Number of Players"]);
     if (cp && rp) {
-      if (cp[1] === 1 && rp[1] === 1) out.push("solo");
+      if (cp[1] === 1 && rp[1] === 1) out.push("Solo");
       else {
         const lo = Math.max(cp[0], rp[0]), hi = Math.min(cp[1], rp[1]);
         if (lo <= hi) {
@@ -174,7 +174,7 @@ function matchReasons(cur, row){
   }
   if (!out.length) {
     const cm = parseMinutes(cur["Playtime"]), rm = parseMinutes(row["Playtime"]);
-    if (cm != null && rm != null && ratioAffinity(cm, rm) >= 0.6) out.push("similar playtime");
+    if (cm != null && rm != null && ratioAffinity(cm, rm) >= 0.6) out.push("Similar playtime");
     else {
       const cc = COMPLEXITY_ORDER[normalizeStr(cur["Gameplay Complexity"]).toUpperCase()];
       const rc = COMPLEXITY_ORDER[normalizeStr(row["Gameplay Complexity"]).toUpperCase()];
@@ -293,11 +293,16 @@ export function renderRelated(currentRow, allRows, voteStats){
 
     card.append(cover, h);
 
-    // Why this game (§5.5): up to two plain fragments under the title
+    // Why this game (§5.5 revision): common elements as compact pills
     if (reasons && reasons.length) {
       const rs = document.createElement("div");
       rs.className = "tr-reason";
-      rs.textContent = reasons.join(" · ");
+      for (const frag of reasons) {
+        const pill = document.createElement("span");
+        pill.className = "reason-chip";
+        pill.textContent = frag;
+        rs.appendChild(pill);
+      }
       card.appendChild(rs);
     }
 

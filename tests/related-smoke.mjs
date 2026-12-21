@@ -89,12 +89,13 @@ check("mechanism reason present", espEntry && espEntry.reasons.includes("Deck Bu
 check("theme reason present", espEntry && espEntry.reasons.includes("Spies"));
 check("reasons capped at 2", espEntry && espEntry.reasons.length <= 2);
 const listEntry = rl[0];
-check("list reason present", listEntry && listEntry.reasons[0].startsWith("Shares IN-HAND GAMES"));
+check("list reason present", listEntry && listEntry.reasons[0] === "IN-HAND GAMES");
 // numeric-only match still gets a reason (players overlap)
 const soloA = mk(30, { ...spy, "Game Title": "Solo Anchor", "Theme": "", "Main Mechanism": "", "Game Category": "", "Gameplay Mode": "", "Curated Lists": "" });
 const soloB = mk(31, { ...spy, "Game Title": "Solo Match", "Theme": "", "Main Mechanism": "", "Game Category": "", "Gameplay Mode": "", "Curated Lists": "" });
 const rs = computeRelated(soloA, [soloA, soloB, coffee, workers], null);
 check("numeric-only match gets a reason", rs.length > 0 && rs[0].reasons.length > 0);
+check("solo reason capitalized as a tag", rs[0].reasons[0] === "Solo");
 // grammar: solo current vs 1-2 candidate overlap -> "1 player", never "1 players"
 const soloC = mk(32, { ...spy, "Game Title": "Solo Wider", "Number of Players": "1-2", "Theme": "", "Main Mechanism": "", "Game Category": "", "Gameplay Mode": "", "Curated Lists": "" });
 const rg = computeRelated(soloA, [soloA, soloC, coffee, workers], null);

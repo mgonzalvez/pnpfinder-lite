@@ -1280,3 +1280,38 @@ html[data-theme="dark"] .fact-chip-free {
   .detail-hero { grid-template-columns: 1fr; gap: 1.1rem; }
   .detail-poster { max-width: 440px; }
 }
+
+/* ===== Related games: reason pills + explore chips (game-details-plan.md §5.5) =====
+   Per-card reason pills (compact chip family, max two common elements) and the
+   "Explore:" facet chip row linking to the catalog via read-only URL params.
+   NOTE: first attempt at this block was defined but never appended (missing
+   edit entry) — caught by grepping for the selectors before styling. */
+.tr-reason {
+  display: flex; flex-wrap: wrap; gap: .25rem;
+  margin: .15rem 0 .2rem;
+}
+.reason-chip {
+  font-family: var(--mono); font-size: .62rem; line-height: 1;
+  color: var(--text-secondary);
+  background: var(--surface-muted);
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  padding: .22rem .5rem;
+  max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* Reserve two title lines in the related row so pill rows align across cards
+   (titles are line-clamped to 2; without a min-height, 1-line titles sit
+   higher than 2-line ones). Scoped: the live shelf is untouched. */
+.related-row .tr-title { min-height: 2.5em; }
+.related-explore {
+  display: flex; align-items: center; gap: .45rem; flex-wrap: wrap;
+  margin-top: 1rem;
+}
+.related-explore[hidden] { display: none; }
+.explore-lead {
+  font-family: var(--mono); font-size: .72rem; color: var(--muted);
+  margin-right: .15rem;
+}
+a.fact-chip { text-decoration: none; cursor: pointer; }
+a.fact-chip:hover { border-color: var(--accent); color: var(--accent); }
