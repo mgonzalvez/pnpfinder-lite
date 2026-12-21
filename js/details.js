@@ -4,6 +4,7 @@
 
 import { gameKeyOf } from "./gamekey.js";
 import { ratingDisplayEl } from "./rating-display.js";
+import { renderRelated } from "./related.js";
 
 const CSV_URL = "/data/games.csv";
 const VOTES_URL = "/data/vote-counts.csv";
@@ -435,4 +436,5 @@ function renderComponents(listId, wrapId, raw){
   }
 
   renderDetail(rows[idx]);
+  renderRelated(rows[idx], rows, voteStats);
 })();
