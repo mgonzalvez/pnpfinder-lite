@@ -1,9 +1,7 @@
 # Game Details Page — UI Polish, Recommendations, Comments
 
-**Status:** DECISIONS LOCKED (all recs) · Phase 1 LIVE on pnpfinder.com
-(`5549047` markers verified) · **Phase 2 + §5.5 (reason pills, explore chips)
-built + verified** — commits `02c1e91` + `32e2ccd` + `6d78c58` local,
-push pending · Phase 3 not started
+**Status:** DECISIONS LOCKED (all recs) · Phases 1–2 + §5.5 LIVE on
+pnpfinder.com · **Phase 3 (comments) built + verified** — commit `019729c` local, push pending
 **Date:** 2026-12-21
 **Scope:** `game.html` + `js/details.js` + `css/style.css` (phase 1); client-side
 recommendation module (phase 2); `functions/api/comment.js` +
@@ -498,3 +496,35 @@ clunky and looks ugly. perhaps pills to show elements in common."* Shipped:
   measurement: all title heights 44px, all pill-row tops equal.
 - related-smoke 16/16 (added "Solo" tag-casing check); vote-smoke 22/22;
   style.css v=20261220.8.
+
+## 14. Phase 3 verification notes (2026-12-21, local dev server + browser)
+
+- comments-smoke.mjs: 23/23 — happy path (7-col pending row + KV dup key),
+  duplicate 409, honeypot, length bounds (9/10/1001 chars), bad email/name,
+  Turnstile fail 403, unknown game 400, 3/hour IP rate limit (4th -> 429),
+  KV namespace isolation (comment:/cmt-ip: never collide with vote keys),
+  dev mode, missing env 500. vote-smoke 22/22, related-smoke 16/16.
+- Comments tab verified via Sheets API before building: header row exactly
+  Timestamp / Game Key / Game Title / Comment / Name / Email / Status.
+- E2E (dev server, mocked Turnstile/Google/GitHub): section renders
+  "Comments (2)" with fixture comments (name + date meta + text); form
+  submits end-to-end — appended row confirmed in tests/last-append.json with
+  Status=pending; done-state "Thanks — your comment is awaiting moderation."
+  shows; rating panel, related row, hero chips regression-clean.
+- Vision QA (dark + light): comment list + form consistent with the rating
+  panel; no overflow or misalignment.
+- Fixture comments.csv reverted to header-only before commit (no fake content
+  ships). data/comments.csv committed header-only; the first sync run
+  populates it once a comment is approved.
+- Redaction trap (hit twice): tool output redacts PEM-looking strings;
+  copying the redacted text into new files produced (1) a corrupted regex in
+  comment.js and (2) a literal placeholder fixture in the smoke test — both
+  surfaced as smoke failures, both fixed by line surgery (correct
+  armor-stripping regex; fixture regenerated from the test's RSA keypair).
+  Lesson: when code you're mirroring contained a redacted secret, reconstruct
+  it from a generator — never from the redacted display.
+- Zero new Cloudflare secrets/env/bindings (as planned §6.1): comment.js
+  reuses TURNSTILE_SECRET_KEY, GOOGLE_SERVICE_ACCOUNT_JSON,
+  VOTES_SPREADSHEET_ID, VOTES_KV. The workflow reuses
+  VOTES_SYNC_CREDENTIALS + VOTES_SPREADSHEET_ID; COMMENTS_SHEET_TAB is
+  optional (workflow defaults to "Comments").
