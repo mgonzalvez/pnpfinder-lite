@@ -21,7 +21,7 @@ Vanilla HTML/CSS/JS. No build step. (`pnpfinder.gonzhome.us` is dead — stale r
 | `js/`, `css/`, `img/` | App code, styling, artwork |
 | `functions/` | Cloudflare Functions (vote/submit/echo/ping) |
 | `tests/` | `vote-smoke.mjs` (dependency-free) + `dev-server.mjs` (local site+API E2E) |
-| `voting-plan.md`, `PENDING-TASKS.md` | ratings design doc + live task tracker |
+| `voting-plan.md`, `ui-update-plan.md`, `PENDING-TASKS.md` | ratings design doc + UI-update design record + live task tracker |
 | `.nojekyll` | Required so GitHub Pages doesn't strip underscore paths |
 
 ## Critical rules
@@ -97,6 +97,33 @@ Google service account) + `js/vote.js` (star picker on `game.html`) + `sync-vote
 - Local end-to-end (no Cloudflare): `node tests/dev-server.mjs 8125` serves the site
   and runs `/api/vote` in-process with mocked Turnstile/Google/GitHub; appended rows
   are logged to `tests/last-append.json` (gitignored).
+
+## UI update 2026-12-20 — shelf, toolbar, ratings promotion
+
+Home-page overhaul, shipped in four commits (`52e4b58` shelf + card cleanup →
+`2e0aa6e` results toolbar → `4c72f70` rating toggles → `96cec84` launch
+announcement). Design record + all decisions D1–D7: `ui-update-plan.md`.
+
+- **Top-rated shelf** (`buildShelf` in `js/script.js`; `.top-rated`/`.tr-*` CSS):
+  six ranked cards joined client-side from `data/vote-counts.csv`. Constants:
+  `SHELF_SIZE`, `SHELF_MIN_RATED` (shelf hides below 3 rated games),
+  `RATINGS_LAUNCH_ANNOUNCE_UNTIL` — date-gated gold "Ratings just launched —"
+  prefix on the shelf meta; disappears on its own after 2027-01-10.
+- **Results toolbar** replaced the always-open filter wall: `Filters` disclosure +
+  grouped panel (`FILTER_GROUP_HOSTS` maps sheet columns → groups; unmapped columns
+  fall back to `groupCraft` with a console warning), sort + view toggle moved out
+  of the sticky header, active-filter chips + count badge, no Apply button
+  (filters apply live on change).
+- **Rating toggles** `#chipRatingMin` ("★4 & up") + `#chipRatedOnly`: toolbar pills
+  with `aria-pressed` state, deliberately outside the chips row/badge; the
+  threshold lives in `activeFilters["Minimum rating"]` so `rowMatchesFilters` is
+  untouched; `readFiltersFromUI` preserves it across panel rebuilds.
+- **Read-only URL params** `?sort=` / `?rated=1`: seed the view session-only
+  (never persisted) — power "See all rated games", the done-state link, and
+  shareable filtered views.
+- **Ratings promotion:** evergreen footer invite on all six pages; "Browse top
+  rated →" in the rating done state; `#rate` deep link (scrolls to the panel,
+  focuses the first star). Card-level Rate links deferred (D4).
 
 ## Registry & provenance rule (portfolio-wide)
 
