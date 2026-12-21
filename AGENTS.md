@@ -118,7 +118,7 @@ form on `game.html`) + `sync-comments.yml` (publishes **approved** rows only →
 - **Moderation:** every row arrives `pending` and stays invisible; Martin sets
   `approved`/`rejected` in the tab; approved comments publish within ≤30 min
   (cron, or manual dispatch of "Sync comments.csv from Comments tab").
-- Comments tab columns: `Timestamp,Game Key,Game Title,Comment,Name,Email,Status`.
+- Comments tab columns: `Timestamp,Game Key,Game Title,Comment,Name,Email,Status`. Status (`G2:G1000`) carries a strict data-validation dropdown — pending / approved / rejected (set via Sheets API 2026-12-21); API appends and the gspread sync are unaffected.
 - Dedup: one comment per (email, game); KV key `comment:<sha256(email)>:<gameKey>`.
   Rate-limit counters live under `cmt-ip:` (votes use `ip:`) — shared binding,
   separate counters.
