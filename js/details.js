@@ -5,6 +5,7 @@
 import { gameKeyOf } from "./gamekey.js";
 import { ratingDisplayEl } from "./rating-display.js";
 import { renderRelated } from "./related.js";
+import { buildSlugMap } from "./slug.js";
 
 const CSV_URL = "/data/games.csv";
 const VOTES_URL = "/data/vote-counts.csv";
@@ -403,6 +404,9 @@ function renderComponents(listId, wrapId, raw){
 
   const idParam = new URLSearchParams(location.search).get("id");
   const idx = idParam != null ? parseInt(idParam, 10) : NaN;
+  // Pretty-URL pages (game-sharing-plan.md §4.3) carry their slug on <body>;
+  // resolution happens after the CSV loads (slug -> row, collision-aware).
+  const gameSlug = (document.body && document.body.dataset.gameSlug) || "";
 
   const csvText = await fetch(CSV_URL).then(r=>r.text());
   // Hero rating needs aggregates; a failed fetch leaves voteStats null (the hero
@@ -426,7 +430,15 @@ function renderComponents(listId, wrapId, raw){
     return obj;
   });
 
-  if (!Number.isFinite(idx) || idx < 0 || idx >= rows.length) {
+  // Resolve the row: pretty-URL slug (canonical) or legacy ?id= row index.
+  let row = null;
+  if (gameSlug) {
+    row = buildSlugMap(rows).get(gameSlug) || null;
+  } else if (Number.isFinite(idx) && idx >= 0 && idx < rows.length) {
+    row = rows[idx];
+  }
+
+  if (!row) {
     articleEl.hidden = true;
     notFoundEl.hidden = false;
     mainEl.setAttribute("aria-busy","false");
@@ -435,6 +447,8 @@ function renderComponents(listId, wrapId, raw){
     return;
   }
 
-  renderDetail(rows[idx]);
-  renderRelated(rows[idx], rows, voteStats);
+  renderDetail(row);
+  renderRelated(row, rows, voteStats);
+  // Real title for ?id= visitors too (crawlers get it from the generated pages)
+  document.title = `${normalizeStr(row["Game Title"]) || "Game"} — PnPFinder`;
 })();

@@ -8,7 +8,7 @@
 // Appended "sheet rows" are recorded to tests/last-append.json for inspection.
 
 import { createServer } from "node:http";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile, stat as statFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { dirname } from "node:path";
@@ -130,11 +130,16 @@ const server = createServer(async (req, res) => {
   // Static
   let path = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, "");
   if (path === "/" || path === "\\") path = "/index.html";
-  const file = join(ROOT, path);
+  let file = join(ROOT, path);
   if (!file.startsWith(ROOT)) {
     res.writeHead(403, { "Content-Type": "text/plain" });
     return res.end("Forbidden");
   }
+  // Directory -> index.html (pretty game URLs: /game/<slug>/ serves the generated shell)
+  try {
+    const st = await statFile(file);
+    if (st.isDirectory()) file = join(file, "index.html");
+  } catch { /* let readFile produce the 404 */ }
   try {
     const stat = await readFile(file);
     let body = stat;

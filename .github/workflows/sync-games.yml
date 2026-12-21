@@ -166,12 +166,60 @@ jobs:
           git config --global user.email "bot@users.noreply.github.com"
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git add data/games.csv
-          git fetch origin main
-          git checkout main
-          git pull --rebase origin main || true
           if git diff --cached --quiet; then
             echo "Nothing to commit."
             exit 0
           fi
+          # Commit first, then rebase onto the latest main: the generate job
+          # below and the other syncs share main; a concurrent push would
+          # otherwise reject this one (same hardening as sync-votes/comments,
+          # 2026-12-21). HEAD:main keeps detached checkouts correct.
           git commit -m "chore: sync games.csv from Google Sheets (normalized from SHEET headers)"
-          git push origin main
+          git fetch origin main
+          git rebase origin/main
+          git push origin HEAD:main || {
+            git fetch origin main
+            git rebase origin/main
+            git push origin HEAD:main
+          }
+
+  generate:
+    name: Generate game pages + sitemap
+    needs: sync
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      # The sync job may commit a new games.csv DURING this run — always
+      # generate from the latest main, not the trigger SHA.
+      - name: Sync to latest main
+        run: |
+          git fetch origin main
+          git checkout -B main origin/main
+          git reset --hard origin/main
+
+      - name: Generate pages
+        run: node scripts/generate-game-pages.mjs
+
+      - name: Commit & push (direct)
+        run: |
+          git config --global user.name  "pnpfinder-bot"
+          git config --global user.email "bot@users.noreply.github.com"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git add game sitemap.xml robots.txt .nojekyll
+          if git diff --cached --quiet; then
+            echo "Nothing to commit."
+            exit 0
+          fi
+          git commit -m "chore: regenerate game pages + sitemap from games.csv"
+          git fetch origin main
+          git rebase origin/main
+          git push origin HEAD:main || {
+            git fetch origin main
+            git rebase origin/main
+            git push origin HEAD:main
+          }

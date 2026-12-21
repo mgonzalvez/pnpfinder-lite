@@ -1,6 +1,7 @@
 /* PnPFinder — Games page (CSV-order relevance, filters, sorting, ellipses pager, images, details link, theme toggle, search clear button) */
 
 import { gameKeyOf } from "./gamekey.js";
+import { idxToSlugMap } from "./slug.js";
 import { ratingDisplayEl } from "./rating-display.js";
 
 const CSV_URL = "/data/games.csv";
@@ -120,6 +121,7 @@ function installClearButton(inputEl) {
 
 /* State */
 let rawRows = [];       // all rows (each with a stable _idx)
+let idxToSlug = new Map(); // row._idx -> pretty-URL slug (game-sharing-plan.md §4.5)
 let filteredRows = [];
 let currentPage = 1;
 let currentView = localStorage.getItem("viewMode") || "cards";
@@ -740,6 +742,13 @@ const SHELF_MIN_RATED = 3;
    After this date the prefix disappears on its own — no cleanup needed. */
 const RATINGS_LAUNCH_ANNOUNCE_UNTIL = "2027-01-10";
 
+/* Pretty-URL href for a game row (game-sharing-plan.md §4.5); falls back to
+   the legacy ?id= form if the slug map somehow lacks an entry. */
+function prettyGameHref(r){
+  const slug = idxToSlug.get(r._idx);
+  return slug ? `/game/${slug}/` : `/game.html?id=${encodeURIComponent(r._idx)}`;
+}
+
 function buildShelf(){
   const section = document.getElementById("topRated");
   const head = document.getElementById("topRatedHead");
@@ -783,7 +792,7 @@ function buildShelf(){
 
     const card = document.createElement("a");
     card.className = "tr-card";
-    card.href = `/game.html?id=${encodeURIComponent(r._idx)}`;
+    card.href = prettyGameHref(r);
     card.setAttribute("role", "listitem");
 
     const rank = document.createElement("span");
@@ -862,7 +871,7 @@ function renderCards(rows){
     const players   = normalizeStr(r["Number of Players"]);
     const playtime  = normalizeStr(r["Playtime"]);
     const imgURL    = getImageUrl(r);
-    const detailsHref = `/game.html?id=${encodeURIComponent(r._idx)}`;
+    const detailsHref = prettyGameHref(r);
 
     // Make entire card clickable, but allow inner links to work
     li.addEventListener("click", (e) => {
@@ -1032,6 +1041,9 @@ function setView(mode){
     obj._idx = i; // preserve original CSV order
     return obj;
   });
+
+  // Pretty-URL slug map for link building (game-sharing-plan.md §4.5)
+  idxToSlug = idxToSlugMap(rawRows);
 
   buildFiltersUI(rawRows);
   buildShelf();

@@ -15,6 +15,7 @@
 
 import { gameKeyOf } from "./gamekey.js";
 import { ratingDisplayEl } from "./rating-display.js";
+import { idxToSlugMap } from "./slug.js";
 
 const SEP = /[;,|/]/;
 const MAX_RESULTS = 6;
@@ -251,6 +252,7 @@ export function renderRelated(currentRow, allRows, voteStats){
   const section = document.getElementById("relatedSection");
   const rowEl = document.getElementById("relatedRow");
   if (!section || !rowEl) return;
+  const slugByIdx = idxToSlugMap(allRows);
   section.hidden = true;
   rowEl.textContent = "";
 
@@ -263,7 +265,8 @@ export function renderRelated(currentRow, allRows, voteStats){
 
     const card = document.createElement("a");
     card.className = "tr-card";
-    card.href = `/game.html?id=${encodeURIComponent(r._idx)}`;
+    const rSlug = slugByIdx.get(r._idx);
+    card.href = rSlug ? `/game/${rSlug}/` : `/game.html?id=${encodeURIComponent(r._idx)}`;
     card.setAttribute("role", "listitem");
 
     const cover = document.createElement("div");
