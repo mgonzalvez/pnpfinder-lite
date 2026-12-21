@@ -831,22 +831,6 @@ html[data-theme="dark"]  { --star: #f2c14e; }
 /* Detail-page summary container (hosts .rating-display) */
 .rate-summary { margin: .15rem 0 .85rem; }
 
-/* "Rated games only" checkbox (filters panel) */
-.filter-check {
-  display: flex;
-  align-items: center;
-  gap: .5rem;
-  min-height: 42px;
-  font-size: .92rem;
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-.filter-check input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--accent-solid);
-  cursor: pointer;
-}
 
 /* Top-rated view: divider between rated games and the unrated alphabetical tail */
 .cards-divider {
@@ -1119,7 +1103,7 @@ html[data-theme="dark"]  { --star: #f2c14e; }
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-card);
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem 1.3rem;
 }
 .filters-panel[hidden] { display: none; }
@@ -1159,3 +1143,23 @@ html[data-theme="dark"]  { --star: #f2c14e; }
   color: var(--text-secondary); font-size: .95rem;
 }
 .empty-state[hidden] { display: none; }
+
+/* Toolbar quality toggles (D3): always-visible rating chips beside the Filters
+   button. Self-state via aria-pressed; the star uses the --star token like every
+   other rating display. Not counted in the Filters badge and never in the chips
+   row — they live outside the panel and show their own on/off state. */
+.filter-toggle {
+  display: inline-flex; align-items: center; gap: .35rem;
+  min-height: 44px; padding: .55rem .85rem;
+  border: 1px solid var(--panel-border); border-radius: 999px;
+  background: var(--control-bg); color: var(--text-secondary);
+  font-family: var(--mono); font-size: .8rem; font-variant-numeric: tabular-nums;
+  cursor: pointer; white-space: nowrap;
+  transition: border-color .15s ease, color .15s ease, background-color .15s ease;
+}
+.filter-toggle:hover { border-color: var(--border-strong); color: var(--accent); }
+.filter-toggle:active { transform: scale(0.98); }
+.filter-toggle[aria-pressed="true"] {
+  border-color: var(--accent); background: var(--accent-soft); color: var(--accent);
+}
+.filter-toggle .t-star { color: var(--star); font-size: .9rem; line-height: 1; }

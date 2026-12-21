@@ -305,7 +305,7 @@ const FILTER_GROUP_HOSTS = {
 
 function buildFiltersUI(rows){
   const hosts = {};
-  for (const id of ["groupWho", "groupType", "groupCraft", "groupQuality"]){
+  for (const id of ["groupWho", "groupType", "groupCraft"]){
     const el = document.getElementById(id);
     el.innerHTML = "";
     hosts[id] = el;
@@ -319,27 +319,22 @@ function buildFiltersUI(rows){
     hosts[hostId || "groupCraft"].appendChild(createSelect(col, opts));
   }
 
-  // Quality group — Rating filter, computed from vote-counts.csv, not a sheet column.
-  const ratingWrap=document.createElement("div"); ratingWrap.className="select";
-  const ratingLabel=document.createElement("label"); ratingLabel.setAttribute("for","Minimum_rating"); ratingLabel.textContent="Minimum rating";
-  const ratingSel=document.createElement("select"); ratingSel.id="Minimum_rating"; ratingSel.name=RATING_FILTER_FIELD;
-  const ratingAny=document.createElement("option"); ratingAny.value=""; ratingAny.textContent="Any"; ratingSel.appendChild(ratingAny);
-  for (const n of ["1","2","3","4","5"]){ const o=document.createElement("option"); o.value=n; o.textContent=n+"+"; ratingSel.appendChild(o); }
-  ratingWrap.append(ratingLabel, ratingSel);
-  hosts.groupQuality.appendChild(ratingWrap);
-
-  // "Rated games only" checkbox — orthogonal to sort; hides games with zero votes.
-  const checkWrap = document.createElement("label");
-  checkWrap.className = "filter-check";
-  const checkInput = document.createElement("input");
-  checkInput.type = "checkbox";
-  checkInput.id = "RatedOnly";
-  checkInput.checked = ratedOnly; // honors ?rated=1 from "See all rated games"
-  const checkText = document.createElement("span");
-  checkText.textContent = "Rated games only";
-  checkWrap.append(checkInput, checkText);
-  hosts.groupQuality.appendChild(checkWrap);
-  checkInput.addEventListener("change", () => { ratedOnly = checkInput.checked; currentPage = 1; applyFiltersNow(); });
+  // Quality controls live in the toolbar as always-visible toggles (D3), not in
+  // the panel: "4★ & up" (binary threshold stored in activeFilters so
+  // rowMatchesFilters stays untouched) + "Rated only".
+  const ratingChip = document.getElementById("chipRatingMin");
+  const ratedChip = document.getElementById("chipRatedOnly");
+  if (ratingChip) ratingChip.addEventListener("click", () => {
+    if (isEmpty(activeFilters[RATING_FILTER_FIELD])) activeFilters[RATING_FILTER_FIELD] = "4";
+    else delete activeFilters[RATING_FILTER_FIELD];
+    currentPage = 1;
+    applyFiltersNow();
+  });
+  if (ratedChip) ratedChip.addEventListener("click", () => {
+    ratedOnly = !ratedOnly;
+    currentPage = 1;
+    applyFiltersNow();
+  });
 
   $$("#filtersPanel select").forEach(sel => sel.addEventListener("change", handleFilterChange));
 
@@ -361,6 +356,9 @@ function buildFiltersUI(rows){
 function readFiltersFromUI(){
   const newFilters={};
   $$("#filtersPanel select").forEach(sel => { const col=sel.name; const val=sel.value; if (!isEmpty(val)) newFilters[col]=val; });
+  // The toolbar's rating toggle lives outside the panel — preserve its entry.
+  const ratingVal = activeFilters[RATING_FILTER_FIELD];
+  if (!isEmpty(ratingVal)) newFilters[RATING_FILTER_FIELD] = ratingVal;
   activeFilters=newFilters;
 }
 
@@ -368,8 +366,6 @@ function handleFilterChange(){ readFiltersFromUI(); currentPage=1; applyFiltersN
 
 function clearAllFilters(){
   $$("#filtersPanel select").forEach(s => { s.value = ""; });
-  const ratedBox = document.getElementById("RatedOnly");
-  if (ratedBox) ratedBox.checked = false;
   ratedOnly = false;
   activeFilters = {};
   if (qEl) qEl.value = "";
@@ -381,7 +377,6 @@ function clearAllFilters(){
 /* ---------- Active filter chips + count badge (ui-update-plan.md §4.2) ----------
    Collapsible panel must never cause amnesia: every applied filter renders as a
    removable chip above the results, plus one Clear all. */
-const RATED_ONLY_KEY = "__ratedOnly";
 const CHIP_LABELS = {
   "Number of Players": "Players", "Playtime": "Playtime", "Age Range": "Age",
   "Theme": "Theme", "Main Mechanism": "Mechanism", "Gameplay Complexity": "Complexity",
@@ -390,19 +385,24 @@ const CHIP_LABELS = {
 };
 
 function activeFilterEntries(){
-  const entries = Object.entries(activeFilters).filter(([, v]) => !isEmpty(v));
-  if (ratedOnly) entries.push([RATED_ONLY_KEY, ""]);
-  return entries;
+  // Panel filters only — the rating toggles carry their own visible state
+  // in the toolbar (aria-pressed) and never appear in the chips row.
+  return Object.entries(activeFilters)
+    .filter(([k, v]) => !isEmpty(v) && k !== RATING_FILTER_FIELD);
 }
 
 function chipText(key, value){
-  if (key === RATED_ONLY_KEY) return "Rated only";
-  // RATING_FILTER_FIELD resolved at render time (const defined later in file)
-  const label = key === RATING_FILTER_FIELD ? "Min rating" : (CHIP_LABELS[key] || key);
-  let v = value;
-  if (key === RATING_FILTER_FIELD) v = value + "+";
-  else if (key === "Playtime") v = formatPlaytime(value);
+  const label = CHIP_LABELS[key] || key;
+  const v = key === "Playtime" ? formatPlaytime(value) : value;
   return `${label}: ${v}`;
+}
+
+/* Toolbar quality toggles reflect state (aria-pressed) wherever it changes */
+function syncQualityChips(){
+  const ratingChip = document.getElementById("chipRatingMin");
+  const ratedChip = document.getElementById("chipRatedOnly");
+  if (ratingChip) ratingChip.setAttribute("aria-pressed", String(!isEmpty(activeFilters[RATING_FILTER_FIELD])));
+  if (ratedChip) ratedChip.setAttribute("aria-pressed", String(ratedOnly));
 }
 
 function updateFiltersCount(){
@@ -435,15 +435,9 @@ function renderActiveChips(){
     chip.append(labelSpan, x);
     chip.setAttribute("aria-label", "Remove filter: " + chipText(key, value));
     chip.addEventListener("click", () => {
-      if (key === RATED_ONLY_KEY){
-        ratedOnly = false;
-        const box = document.getElementById("RatedOnly");
-        if (box) box.checked = false;
-      } else {
-        const sel = $$("#filtersPanel select").find(s => s.name === key);
-        if (sel) sel.value = "";
-        readFiltersFromUI();
-      }
+      const sel = $$("#filtersPanel select").find(s => s.name === key);
+      if (sel) sel.value = "";
+      readFiltersFromUI();
       currentPage = 1;
       applyFiltersNow();
     });
@@ -881,6 +875,7 @@ function applyFiltersNow(showBusy=true){
   wirePagerButtons(totalPages);
   renderActiveChips();
   updateFiltersCount();
+  syncQualityChips();
 
   mainEl.setAttribute("aria-busy","false");
 }

@@ -18,7 +18,7 @@
       document.documentElement.style.colorScheme = theme;
     })();
   </script>
-  <link rel="stylesheet" href="/css/style.css?v=20261220.3" />
+  <link rel="stylesheet" href="/css/style.css?v=20261220.4" />
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js" defer></script>
   <script type="module" src="/js/script.js" defer></script>
 </head>
@@ -81,6 +81,8 @@
         <button type="button" class="filters-btn" id="filtersBtn" aria-expanded="false" aria-controls="filtersPanel">
           Filters<span class="filters-count" id="filtersCount" hidden>0</span>
         </button>
+        <button type="button" class="filter-toggle" id="chipRatingMin" aria-pressed="false" aria-label="Minimum rating: 4 stars and up"><span class="t-star" aria-hidden="true">★</span>4 &amp; up</button>
+        <button type="button" class="filter-toggle" id="chipRatedOnly" aria-pressed="false" aria-label="Rated games only">Rated only</button>
         <span class="results-bar-spacer" aria-hidden="true"></span>
         <div class="sort">
           <label for="sortBy" class="sr-only">Sort by</label>
@@ -109,10 +111,6 @@
         <fieldset class="filter-group">
           <legend>Craft &amp; access</legend>
           <div class="group-grid" id="groupCraft"></div>
-        </fieldset>
-        <fieldset class="filter-group">
-          <legend>Quality</legend>
-          <div class="group-grid" id="groupQuality"></div>
         </fieldset>
       </div>
     </div>
