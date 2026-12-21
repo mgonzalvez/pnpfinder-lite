@@ -161,12 +161,22 @@ jobs:
           git config --global user.email "bot@users.noreply.github.com"
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git add data/vote-counts.csv
-          git fetch origin main
-          git checkout main
-          git pull --rebase origin main || true
           if git diff --cached --quiet; then
-            echo "Nothing to commit. exit 0"
+            echo "Nothing to commit."
             exit 0
           fi
+          # Commit first, then rebase onto the latest main: the other syncs
+          # (votes/comments/games/tutorials) share this */30 cron and can push
+          # while this run publishes. The old pull-with-staged-changes pattern
+          # failed silently (|| true), committed on a stale base, and the push
+          # was rejected non-fast-forward (2026-12-21 comments-sync failure:
+          # a vote-sync commit landed mid-run). HEAD:main keeps this correct
+          # even if checkout left a detached HEAD. One retry after rebase.
           git commit -m "chore: sync vote-counts.csv from Votes sheet (aggregates only)"
-          git push origin main
+          git fetch origin main
+          git rebase origin/main
+          git push origin HEAD:main || {
+            git fetch origin main
+            git rebase origin/main
+            git push origin HEAD:main
+          }
