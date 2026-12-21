@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Beyond Sector X — PnPFinder</title>
+  <!-- Favicon -->
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/favicon.png" />
+<link rel="icon" type="image/x-icon" href="/img/favicon/favicon.ico" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#090b10" id="themeColorMeta" />
+  <!-- OG:START -->
+  <link rel="canonical" href="https://pnpfinder.com/game/beyond-sector-x/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="PnPFinder" />
+  <meta property="og:title" content="Beyond Sector X" />
+  <meta property="og:description" content="A solo space adventure of heroism and vengeance." />
+  <meta property="og:url" content="https://pnpfinder.com/game/beyond-sector-x/" />
+  <meta property="og:image" content="https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/Ji677LVwrgF6rmMlGpTL/pub/tNroUz60t8GYJ79RZLuM.png" />
+  <meta property="og:locale" content="en_US" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Beyond Sector X" />
+  <meta name="twitter:description" content="A solo space adventure of heroism and vengeance." />
+  <meta name="twitter:image" content="https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/Ji677LVwrgF6rmMlGpTL/pub/tNroUz60t8GYJ79RZLuM.png" />
+<!-- OG:END -->
+  <meta name="turnstile-sitekey" content="0x4AAAAAAG1bMXorj4KDTex6" /><!-- Turnstile widget: pnpfinder-rating (go-live 2026-12-16) -->
+  <script>
+    (() => {
+      let savedTheme = null;
+      try { savedTheme = localStorage.getItem("theme"); } catch (e) { /* storage blocked */ }
+      const theme = savedTheme === "light" || savedTheme === "dark" ? savedTheme : "dark";
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.style.colorScheme = theme;
+    })();
+  </script>
+  <link rel="stylesheet" href="/css/style.css?v=20261220.9" />
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js" defer></script>
+  <script type="module" src="/js/details.js" defer></script>
+  <script type="module" src="/js/vote.js" defer></script>
+  <script type="module" src="/js/comments.js" defer></script>
+</head>
+<body data-game-slug="beyond-sector-x">
+  <a class="skip-link" href="#detailMain">Skip to main content</a>
+  <header class="site-header wrap" role="banner">
+    <div class="brand">
+      <h1><a class="brand-link" href="/">PnPFinder</a></h1>
+      <p class="tagline">Game details</p>
+
+      <!-- Top-level navigation -->
+      <nav class="top-nav" aria-label="Primary">
+        <a href="/" class="nav-link">Games</a>
+        <a href="/tutorials.html" class="nav-link">Tutorials</a>
+        <a href="/spotlight.html" class="nav-link">Spotlight</a>
+        <details class="nav-dropdown">
+          <summary class="nav-link">Tools</summary>
+          <div class="nav-dropdown-menu">
+            <a href="https://launchpad.gonzhome.us" class="nav-dropdown-item" target="_blank" rel="noopener">Launchpad</a>
+            <a href="https://pnptools.gonzhome.us" class="nav-dropdown-item" target="_blank" rel="noopener">PnPTools</a>
+            <a href="https://boardsplitter.gonzhome.us" class="nav-dropdown-item" target="_blank" rel="noopener">BoardSplitter</a>
+            <a href="https://formatter.gonzhome.us/" class="nav-dropdown-item" target="_blank" rel="noopener">Formatter</a>
+            <a href="https://extractor.gonzhome.us" class="nav-dropdown-item" target="_blank" rel="noopener">Extractor</a>
+            <a href="https://prototyper.gonzhome.us" class="nav-dropdown-item" target="_blank" rel="noopener">Prototyper</a>
+            <a href="https://tokenmaker.gonzhome.us" class="nav-dropdown-item" target="_blank" rel="noopener">TokenMaker</a>
+            <a href="https://dicemaker.gonzhome.us" class="nav-dropdown-item" target="_blank" rel="noopener">Dicemaker</a>
+          </div>
+        </details>
+        <a href="https://docs.google.com/forms/d/e/1FAIpQLSckXPkwbUa7ctk_u0Bo71YExCaENONEoa8arj1YTFPSH7VDQg/viewform?usp=sf_link" class="nav-link" target="_blank" rel="noopener">Submit</a>
+
+      </nav>
+    </div>
+
+    <div class="controls">
+      <div class="theme">
+        <button id="themeToggle" class="toggle" aria-pressed="false" title="Switch to light mode">Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap" id="detailMain" role="main" aria-busy="true">
+    <article id="gameDetail" class="detail" hidden>
+      <header class="detail-hero">
+        <div class="detail-poster" id="detailPoster">
+          <span class="detail-poster-fallback" id="detailPosterFallback" aria-hidden="true"></span>
+        </div>
+
+        <div class="detail-head">
+          <h2 id="detailTitle">Game Title</h2>
+          <p class="byline" id="detailByline"></p>
+          <p id="shortDesc" class="lead"></p>
+
+          <div class="detail-chips" id="detailChips"></div>
+          <div class="detail-rate" id="detailRate"></div>
+
+          <div class="detail-actions">
+            <a id="primaryDownload" class="btn primary" target="_blank" rel="noopener">Download</a>
+            <a id="secondaryDownload" class="btn secondary" target="_blank" rel="noopener" hidden>Alt link</a>
+          </div>
+        </div>
+      </header>
+
+      <section class="detail-sections">
+        <section class="detail-section" id="overviewSection" hidden>
+          <h3>Overview</h3>
+          <div id="longDesc"></div>
+        </section>
+
+        <section class="detail-section">
+          <h3>Quick Facts</h3>
+          <div class="facts-group">
+            <h4>At the table</h4>
+            <dl class="facts two-col">
+              <div><dt>Players</dt><dd id="players"></dd></div>
+              <div><dt>Playtime</dt><dd id="playtime"></dd></div>
+              <div><dt>Age Range</dt><dd id="ageRange"></dd></div>
+              <div><dt>Gameplay Mode</dt><dd id="mode"></dd></div>
+            </dl>
+          </div>
+          <div class="facts-group">
+            <h4>What it is</h4>
+            <dl class="facts two-col">
+              <div><dt>Theme</dt><dd id="theme"></dd></div>
+              <div><dt>Main Mechanism</dt><dd id="mainMech"></dd></div>
+              <div><dt>Secondary Mechanism</dt><dd id="secondaryMech"></dd></div>
+              <div><dt>Game Category</dt><dd id="category"></dd></div>
+              <div><dt>Gameplay Complexity</dt><dd id="complexity"></dd></div>
+              <div><dt>PnP Crafting Challenge</dt><dd id="crafting"></dd></div>
+            </dl>
+          </div>
+          <div class="facts-group">
+            <h4>Logistics</h4>
+            <dl class="facts two-col">
+              <div><dt>Free or Paid</dt><dd id="freePaid"></dd></div>
+              <div id="priceRow" hidden><dt>Price</dt><dd id="price"></dd></div>
+              <div><dt>Release Year</dt><dd id="releaseYear"></dd></div>
+              <div><dt>Languages</dt><dd id="languages"></dd></div>
+            </dl>
+          </div>
+        </section>
+
+        <section class="detail-section" id="componentsSection" hidden>
+          <h3>Components</h3>
+          <div class="components-grid">
+            <div id="printComponentsWrap" hidden>
+              <h4>Print components</h4>
+              <ul class="components-list" id="printComponents"></ul>
+            </div>
+            <div id="otherComponentsWrap" hidden>
+              <h4>Other components</h4>
+              <ul class="components-list" id="otherComponents"></ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- Reserved: phase 2 (recommendations, game-details-plan.md §5) -->
+        <section class="detail-section" id="relatedSection" hidden aria-labelledby="relatedHeading">
+          <h3 id="relatedHeading">You might also like</h3>
+          <div class="related-row" id="relatedRow" role="list" aria-label="Games similar to this one"></div>
+          <div class="related-explore" id="relatedExplore" hidden></div>
+        </section>
+
+        <!-- Rating panel: relocated out of the hero (D-G4). Ids preserved —
+             vote.js and the #rate deep link depend on them. -->
+        <section class="rate-panel" id="ratePanel" hidden>
+          <h3>Rate this game</h3>
+          <div class="rate-summary" id="rateSummary" hidden></div>
+          <form id="rateForm" novalidate>
+            <div class="rate-stars" id="rateStars" role="radiogroup" aria-label="Your rating, 1 to 5 stars">
+              <label class="star"><input type="radio" name="rating" value="1" required><span aria-hidden="true">★</span><span class="sr-only">1 star</span></label>
+              <label class="star"><input type="radio" name="rating" value="2"><span aria-hidden="true">★</span><span class="sr-only">2 stars</span></label>
+              <label class="star"><input type="radio" name="rating" value="3"><span aria-hidden="true">★</span><span class="sr-only">3 stars</span></label>
+              <label class="star"><input type="radio" name="rating" value="4"><span aria-hidden="true">★</span><span class="sr-only">4 stars</span></label>
+              <label class="star"><input type="radio" name="rating" value="5"><span aria-hidden="true">★</span><span class="sr-only">5 stars</span></label>
+            </div>
+            <div class="rate-fields">
+              <div class="select">
+                <label for="rateName">Name</label>
+                <input id="rateName" type="text" required maxlength="80" autocomplete="name">
+              </div>
+              <div class="select">
+                <label for="rateEmail">Email</label>
+                <input id="rateEmail" type="email" required maxlength="254" autocomplete="email">
+              </div>
+            </div>
+            <input type="text" name="website" id="rateHoneypot" aria-hidden="true" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;height:0;width:0;padding:0;border:0;overflow:hidden">
+            <div class="turnstile-slot" id="turnstileSlot"></div>
+            <p class="error-text" id="rateError" role="alert" hidden></p>
+            <div class="filter-actions">
+              <button type="submit" class="primary" id="rateSubmit">Rate this game</button>
+            </div>
+            <p class="help">Your name and email are recorded with your rating so each person can rate once per game. They are visible only to the site owner and never published.</p>
+          </form>
+          <p class="rate-done" id="rateDone" hidden><span id="rateDoneMsg"></span></p>
+        </section>
+
+        <!-- Comments: phase 3 (game-details-plan.md §6). Pre-moderated: new
+             comments are private until approved in the Comments sheet tab. -->
+        <section class="detail-section" id="commentsSection" hidden aria-labelledby="commentsHeading">
+          <h3 id="commentsHeading">Comments</h3>
+          <div id="commentsList"></div>
+          <form id="commentForm" class="comment-form" novalidate>
+            <div class="rate-fields">
+              <div class="select">
+                <label for="commentName">Name</label>
+                <input id="commentName" type="text" required maxlength="80" autocomplete="name">
+              </div>
+              <div class="select">
+                <label for="commentEmail">Email</label>
+                <input id="commentEmail" type="email" required maxlength="254" autocomplete="email">
+              </div>
+            </div>
+            <div class="select">
+              <label for="commentText">Comment</label>
+              <textarea id="commentText" required minlength="10" maxlength="1000" rows="4"></textarea>
+            </div>
+            <input type="text" name="website" id="commentHoneypot" aria-hidden="true" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;height:0;width:0;padding:0;border:0;overflow:hidden">
+            <div class="turnstile-slot" id="commentTurnstileSlot"></div>
+            <p class="error-text" id="commentError" role="alert" hidden></p>
+            <div class="filter-actions">
+              <button type="submit" class="primary" id="commentSubmit">Post comment</button>
+            </div>
+            <p class="help">Comments are reviewed before they appear. Your email is never published — approved comments show your name and what you wrote.</p>
+          </form>
+          <p class="rate-done" id="commentDone" hidden><span id="commentDoneMsg"></span></p>
+        </section>
+      </section>
+
+      <nav class="detail-back">
+        <a href="/" class="btn secondary">&larr; Back to results</a>
+        <a id="reportLink" class="report-link" href="mailto:help@pnpfinder.com" rel="noopener">Report dead link</a>
+      </nav>
+    </article>
+
+    <div id="notFound" class="empty-state" hidden>
+      <p>We couldn’t find that game. It may have been removed or the link is invalid.</p>
+      <p><a href="/" class="btn secondary">&larr; Back to results</a></p>
+    </div>
+  </main>
+
+  <footer class="site-footer wrap">
+    <small>© <span id="year">2026</span> PnPFinder. Site owned by <a href="mailto:help@pnpfinder.com">Martin Gonzalvez</a></small>
+    <p class="ratings-note">Found a game worth printing? Rate it — community ratings, no account needed.</p>
+    <p class="kofi-note"><a href="https://ko-fi.com/marting" target="_blank" rel="noopener">&#9749; Like this tool? Why not buy me a coffee?</a></p>
+  </footer>
+</body>
+</html>
