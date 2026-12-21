@@ -1,7 +1,9 @@
 # Game Details Page — UI Polish, Recommendations, Comments
 
-**Status:** DECISIONS LOCKED (all recs) · Phases 1–2 + §5.5 LIVE on
-pnpfinder.com · **Phase 3 (comments) built + verified** — commit `019729c` local, push pending
+**Status:** DECISIONS LOCKED (all recs) · **ALL THREE PHASES LIVE on
+pnpfinder.com** (2026-12-21) — phase 1 `5549047`, phase 2 `02c1e91` +
+`32e2ccd` + `6d78c58`, phase 3 `019729c` (+ docs `0d7b8ca`); live markers,
+function probe (400 on empty body), and workflow registration all verified
 **Date:** 2026-12-21
 **Scope:** `game.html` + `js/details.js` + `css/style.css` (phase 1); client-side
 recommendation module (phase 2); `functions/api/comment.js` +
@@ -369,9 +371,9 @@ surface; not recommended. Noted for completeness.
 
 | Phase | Contents | Rough size |
 |---|---|---|
-| **1 — UI update & polish** ✅ | Hero poster + fact chips + hero rating; panel relocation; Quick Facts grouping; components list; overview dedupe; report demotion; reserved slots (§4) — built + browser-verified 2026-12-21, commit `5549047`, push pending | done |
-| **2 — Recommendations** ✅ | Client-side similarity module + "You might also like" row (§5) + reasons & explore chips (§5.5) — built + browser-verified 2026-12-21, commits `02c1e91` + `32e2ccd`, push pending | done |
-| **3 — Comments** | comment.js + sync-comments.yml + Comments tab + page section + smoke tests (§6) | one session + your tab setup |
+| **1 — UI update & polish** ✅ | Hero poster + fact chips + hero rating; panel relocation; Quick Facts grouping; components list; overview dedupe; report demotion; reserved slots (§4) — built + browser-verified 2026-12-21, commit `5549047`, LIVE | done |
+| **2 — Recommendations** ✅ | Client-side similarity module + "You might also like" row (§5) + reasons & explore chips (§5.5) — built + browser-verified 2026-12-21, commits `02c1e91` + `32e2ccd` + `6d78c58`, LIVE | done |
+| **3 — Comments** ✅ | comment.js + sync-comments.yml + Comments tab (gid 200471095) + page section + smoke 23/23 (§6) — built + E2E-verified 2026-12-21, commit `019729c` + docs `0d7b8ca`, LIVE (function probe + workflow registration verified) | done |
 
 Each phase: implement → verify (light/dark, 1440/390, smoke) → commit locally →
 push only on explicit go-ahead. Phase 1 starts with a design mockup review

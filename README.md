@@ -41,6 +41,9 @@ Live site: [http://pnpfinder.com](http://pnpfinder.com)
 - Card/list view toggle
 - Filtering + sorting + pagination
 - Game detail page (`/game.html?id=<row-index>`)
+- Community ratings (1–5 stars, no account) + top-rated shelf on the home page
+- "You might also like" recommendations with reason tags + explore-by-facet links
+- Pre-moderated comments on game pages
 
 ## Project Structure
 
@@ -62,12 +65,19 @@ Live site: [http://pnpfinder.com](http://pnpfinder.com)
 │   ├── spotlight.js          # Spotlight logic
 │   ├── crowdfunding.js       # Legacy crowdfunding logic
 │   ├── resources.js          # Legacy resources logic
+│   ├── vote.js               # Rating panel logic
+│   ├── comments.js           # Comments section logic
+│   ├── related.js            # "You might also like" similarity + rendering
+│   ├── gamekey.js            # Game key normalization (shared)
+│   ├── rating-display.js     # Star-rating display component (shared)
 │   └── submit.js             # Submit page logic
 └── data/
     ├── games.csv
     ├── tutorials.csv
     ├── resources.csv         # Still present; no longer primary site section
     ├── crowdfunding.csv
+    ├── vote-counts.csv       # Rating aggregates (synced from sheet)
+    ├── comments.csv          # Approved comments, no emails (synced)
     └── spotlight.json
 ```
 

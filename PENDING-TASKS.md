@@ -1,6 +1,6 @@
 # PENDING TASKS — pnpfinder-lite
 
-_Last updated: 2026-12-19 (evening): ratings live & polished; image bridge retired at the source; docs pass in progress. Companion docs: `voting-plan.md` (design + locked decisions), `AGENTS.md` (architecture)._
+_Last updated: 2026-12-21: game-detail plan fully shipped (hero / recommendations / comments — see `game-details-plan.md`); docs pass complete. Ratings tracker below remains the record for the ratings launch. Companion docs: `voting-plan.md`, `ui-update-plan.md`, `game-details-plan.md`, `AGENTS.md` (architecture)._
 
 ---
 
@@ -158,6 +158,11 @@ In the Turnstile widget settings (`pnpfinder-rating`), confirm allowed hostnames
   (`Status=revoked`) and resubmits.
 - **Spotlight page** cards don't show rating badges (v1 scope was index + game page).
   Small follow-up if desired: reuse the `vote-counts.csv` join in `js/spotlight.js`.
+
+- **Comments are pre-moderated + sync-delayed:** a comment appears only after its
+  row is approved in the Comments tab and the 30-min sync publishes it (worst case
+  ~35 min). One comment per (email, game); comments share the vote gamekey caveat
+  (renaming a game orphans them — same manual fix: edit the Game Key column).
 
 ---
 

@@ -6,9 +6,10 @@ Two origins, one repo:
 
 - **pnpfinder.com** — GitHub Pages (static only; DNS at Hover). The public face.
 - **pnpfinder-lite.pages.dev** — Cloudflare Pages: serves the same static site **and**
-  runs `functions/api/*` (vote/submit/echo/ping) with Pages env vars + the `VOTES_KV`
-  binding. The rating API is called cross-origin from pnpfinder.com (CORS-enabled;
-  see `RATE_ENDPOINT` in `js/vote.js`).
+  runs `functions/api/*` (vote/comment/submit/echo/ping) with Pages env vars + the
+  `VOTES_KV` binding. The rating + comment APIs are called cross-origin from
+  pnpfinder.com (CORS-enabled; see `RATE_ENDPOINT` in `js/vote.js` and
+  `COMMENT_ENDPOINT` in `js/comments.js`).
 
 Vanilla HTML/CSS/JS. No build step. (`pnpfinder.gonzhome.us` is dead — stale refs.)
 
@@ -19,9 +20,9 @@ Vanilla HTML/CSS/JS. No build step. (`pnpfinder.gonzhome.us` is dead — stale r
 | `index.html`, `game.html`, `spotlight.html`, `tutorials.html`, `resources.html`, `crowdfunding.html`, `submit.html` | Pages |
 | `data/` | CSV/JSON game records — source of truth for listings |
 | `js/`, `css/`, `img/` | App code, styling, artwork |
-| `functions/` | Cloudflare Functions (vote/submit/echo/ping) |
-| `tests/` | `vote-smoke.mjs` (dependency-free) + `dev-server.mjs` (local site+API E2E) |
-| `voting-plan.md`, `ui-update-plan.md`, `PENDING-TASKS.md` | ratings design doc + UI-update design record + live task tracker |
+| `functions/` | Cloudflare Functions (vote/comment/submit/echo/ping) |
+| `tests/` | `vote-smoke.mjs` / `comments-smoke.mjs` / `related-smoke.mjs` (dependency-free) + `dev-server.mjs` (local site+API E2E) |
+| `voting-plan.md`, `ui-update-plan.md`, `game-details-plan.md`, `PENDING-TASKS.md` | ratings design doc + UI-update design record + game-detail plan (phases 1–3, shipped) + live task tracker |
 | `.nojekyll` | Required so GitHub Pages doesn't strip underscore paths |
 
 ## Critical rules
@@ -37,16 +38,16 @@ Vanilla HTML/CSS/JS. No build step. (`pnpfinder.gonzhome.us` is dead — stale r
 ## Data pipeline
 
 - **Google Sheet "PnPFinder" is the master** for games/tutorials/resources/crowdfunding
-  (plus submission-intake tabs and the private `Votes` tab). Sheet headers are raw
+  (plus submission-intake tabs and the private `Votes` + `Comments` tabs). Sheet headers are raw
   (e.g. `GAME TITLE`, `IMAGE`); sync workflows normalize them to the canonical names.
   - **Spreadsheet ID:** `1ZqjOa0p7zfnwHqTtQox7zVoL4M5yJ4lu4Cw8zavkAzY`
     (edit URL: `docs.google.com/spreadsheets/d/<id>/edit`; same value as the
     `VOTES_SPREADSHEET_ID` GitHub secret / Pages env).
-  - Key tab IDs: `games`=0, `Game submissions`=688552781, `Votes`=348120586.
+  - Key tab IDs: `games`=0, `Game submissions`=688552781, `Votes`=348120586, `Comments`=200471095.
   - Direct access: service-account JSON at `~/.secrets/pnpfinder-sheets.json`
     (Sheets API scope, Editor on the workbook). `gspread` is NOT installed —
     use `google.oauth2.service_account` + urllib against `sheets.googleapis.com/v4`.
-- Per-tab **published CSVs** feed four 30-min GitHub Actions syncs that normalize and
+- Per-tab **published CSVs** feed 30-min GitHub Actions syncs that normalize and
   **replace** `data/*.csv` wholesale (diff-gated commits).
 - **User submissions:** the nav's Submit opens a **Google Form** → "Game submissions"
   tab → Martin processes rows into the games tab manually → sync carries them live.
@@ -97,6 +98,57 @@ Google service account) + `js/vote.js` (star picker on `game.html`) + `sync-vote
 - Local end-to-end (no Cloudflare): `node tests/dev-server.mjs 8125` serves the site
   and runs `/api/vote` in-process with mocked Turnstile/Google/GitHub; appended rows
   are logged to `tests/last-append.json` (gitignored).
+
+## Comments system
+
+Pre-moderated game comments (see `game-details-plan.md` §6; phase 3 shipped
+2026-12-21, `019729c`). Mirrors the ratings stack with **zero new secrets**:
+same workbook (private `Comments` tab, gid 200471095), same `VOTES_KV` binding
+under the `comment:` / `cmt-ip:` key namespaces (never collide with vote keys),
+same Turnstile widget — `js/comments.js` renders its own widget with a unique
+onload callback so it doesn't clobber vote.js's. Architecture:
+`functions/api/comment.js` (honeypot → validation 10–1000 chars → Turnstile →
+IP rate limits 3/hr + 10/day → one comment per (email, game) → append
+`Status=pending` to the Comments tab) + `js/comments.js` (Comments (N) list +
+form on `game.html`) + `sync-comments.yml` (publishes **approved** rows only →
+`data/comments.csv`: Game Key, Name, Comment, Timestamp).
+
+- **PII rule (same as votes):** commenter names/emails live ONLY in the private
+  Comments tab. Never publish that tab; the synced CSV carries no email column.
+- **Moderation:** every row arrives `pending` and stays invisible; Martin sets
+  `approved`/`rejected` in the tab; approved comments publish within ≤30 min
+  (cron, or manual dispatch of "Sync comments.csv from Comments tab").
+- Comments tab columns: `Timestamp,Game Key,Game Title,Comment,Name,Email,Status`.
+- Dedup: one comment per (email, game); KV key `comment:<sha256(email)>:<gameKey>`.
+  Rate-limit counters live under `cmt-ip:` (votes use `ip:`) — shared binding,
+  separate counters.
+- Smoke test: `node tests/comments-smoke.mjs` (23 checks; mocks all externals).
+  `tests/dev-server.mjs` also runs `/api/comment` in-process.
+
+## Game detail pages 2026-12-21 — hero, recommendations, comments
+
+Three-phase overhaul of `game.html` (plan, locked decisions, and verification
+notes: `game-details-plan.md`). Phase 1 `5549047` → phase 2 `02c1e91` +
+`32e2ccd` + `6d78c58` → phase 3 `019729c` (+ docs `0d7b8ca`); all live on
+pnpfinder.com.
+
+- **Hero + fact chips** (`js/details.js`): poster loads **eager** (it's the LCP
+  element — lazy's intersection gating delays it), byline with release year,
+  chips for cost/players/playtime/theme/mechanism (Free gets the `--ok` tint),
+  rating via the shared component at `rd-hero` scale, grouped Quick Facts,
+  components as pills, Overview omitted when it echoes the lead, report link
+  demoted to back-nav. Unrated games get "be the first" anchored to `#ratePanel`.
+- **"You might also like"** (`js/related.js`): client-side similarity over the
+  fetched rows — phrase-token Jaccard on theme/mechanism/category/mode +
+  player/playtime/complexity/age affinity + curated-lists overlap + a bounded
+  quality tie-break (never overrides similarity). Up to 6 shelf-style cards,
+  each with ≤2 reason pills (`.reason-chip`); hidden below 3 matches or when
+  the game has no usable facets. Pure `computeRelated` is exported for tests
+  (`tests/related-smoke.mjs`, 16 checks).
+- **Explore chips + facet URL params:** `?mechanism=` `?theme=` `?category=`
+  `?mode=` seed the filter selects (`seedFacetsFromUrl` in `js/script.js`) —
+  the same session-only, shareable pattern as `?sort`/`?rated`.
+- **Comments:** see the Comments system section above.
 
 ## UI update 2026-12-20 — shelf, toolbar, ratings promotion
 
