@@ -46,6 +46,15 @@ async function init() {
   wireStars();
   wireForm();
   setupTurnstile();
+
+  // #rate deep link: bring the panel into view and focus the first star
+  // (ui-update-plan §4.3 — enables card-level rate links later if D4 says yes)
+  if (location.hash === "#rate") {
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    panel.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+    const firstStar = $("#rateStars input");
+    if (firstStar) firstStar.focus({ preventScroll: true });
+  }
 }
 
 function waitForGame(timeoutMs = 15000) {
@@ -106,6 +115,15 @@ function showDone(message) {
   const doneMsg = $("#rateDoneMsg");
   if (form) form.hidden = true;
   if (doneMsg) doneMsg.textContent = message || "Thanks — rating recorded.";
+  // Close the loop: after rating, offer the rated view (ui-update-plan §4.3)
+  if (done && !$("#rateDoneLink")) {
+    const link = document.createElement("a");
+    link.id = "rateDoneLink";
+    link.className = "rate-done-link";
+    link.href = "/?sort=top-rated&rated=1";
+    link.textContent = "Browse top rated →";
+    done.appendChild(link);
+  }
   if (done) done.hidden = false;
 }
 

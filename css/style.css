@@ -913,12 +913,14 @@ html[data-theme="dark"]  { --star: #f2c14e; }
   text-align: center;
 }
 .site-footer small,
-.site-footer .kofi-note {
+.site-footer .kofi-note,
+.site-footer .ratings-note {
   display: block;
   width: 100%;
   text-align: center;
 }
 .site-footer .kofi-note { margin: .45rem 0 0; font-size: .95rem; }
+.site-footer .ratings-note { margin: .45rem 0 0; font-size: .9rem; color: var(--text-secondary); }
 
 /* ===== Resilience: contrast modes, forced colors, reduced motion ===== */
 @media (prefers-contrast: more) {
@@ -988,6 +990,8 @@ html[data-theme="dark"]  { --star: #f2c14e; }
   font-family: var(--mono); font-size: .75rem; color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
+/* Launch-window prefix (D5 option C) — same gold token as the stars */
+.tr-meta-new { color: var(--star); }
 .tr-row {
   display: flex; gap: .65rem;
   overflow-x: auto;
@@ -1163,3 +1167,7 @@ html[data-theme="dark"]  { --star: #f2c14e; }
   border-color: var(--accent); background: var(--accent-soft); color: var(--accent);
 }
 .filter-toggle .t-star { color: var(--star); font-size: .9rem; line-height: 1; }
+
+/* Done-state loop link + #rate deep-link scroll clearance (ui-update-plan §4.3) */
+.rate-done-link { display: inline-block; margin-top: .55rem; font-weight: 600; }
+.rate-panel { scroll-margin-top: 120px; }

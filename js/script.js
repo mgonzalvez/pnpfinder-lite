@@ -659,6 +659,10 @@ function linkBtn(href,label){ const a=document.createElement("a"); a.href=href; 
 const SHELF_SIZE = 6;
 const SHELF_MIN_RATED = 3;
 
+/* D5 option C: the shelf meta carries a time-boxed launch announcement.
+   After this date the prefix disappears on its own — no cleanup needed. */
+const RATINGS_LAUNCH_ANNOUNCE_UNTIL = "2027-01-10";
+
 function buildShelf(){
   const section = document.getElementById("topRated");
   const head = document.getElementById("topRatedHead");
@@ -683,7 +687,17 @@ function buildShelf(){
   }
 
   const totalVotes = rated.reduce((n, x) => n + x.stat.votes, 0);
-  metaEl.textContent = `${rated.length} game${rated.length === 1 ? "" : "s"} rated • ${totalVotes} rating${totalVotes === 1 ? "" : "s"}`;
+  // Launch-window copy (D5 option C): "new" sits next to the proof, then it fades
+  const announced = Date.now() < Date.parse(RATINGS_LAUNCH_ANNOUNCE_UNTIL);
+  metaEl.textContent = "";
+  if (announced) {
+    const prefix = document.createElement("span");
+    prefix.className = "tr-meta-new";
+    prefix.textContent = "Ratings just launched — ";
+    metaEl.appendChild(prefix);
+  }
+  metaEl.appendChild(document.createTextNode(
+    `${rated.length} game${rated.length === 1 ? "" : "s"} rated • ${totalVotes} rating${totalVotes === 1 ? "" : "s"}`));
 
   row.innerHTML = "";
   rated.slice(0, SHELF_SIZE).forEach((x, i) => {
