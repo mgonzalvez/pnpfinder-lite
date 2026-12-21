@@ -19,10 +19,11 @@
       document.documentElement.style.colorScheme = theme;
     })();
   </script>
-  <link rel="stylesheet" href="/css/style.css?v=20261220.8" />
+  <link rel="stylesheet" href="/css/style.css?v=20261220.9" />
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js" defer></script>
   <script type="module" src="/js/details.js" defer></script>
   <script type="module" src="/js/vote.js" defer></script>
+  <script type="module" src="/js/comments.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#detailMain">Skip to main content</a>
@@ -177,10 +178,35 @@
           <p class="rate-done" id="rateDone" hidden><span id="rateDoneMsg"></span></p>
         </section>
 
-        <!-- Reserved: phase 3 (comments, game-details-plan.md §6) -->
+        <!-- Comments: phase 3 (game-details-plan.md §6). Pre-moderated: new
+             comments are private until approved in the Comments sheet tab. -->
         <section class="detail-section" id="commentsSection" hidden aria-labelledby="commentsHeading">
           <h3 id="commentsHeading">Comments</h3>
           <div id="commentsList"></div>
+          <form id="commentForm" class="comment-form" novalidate>
+            <div class="rate-fields">
+              <div class="select">
+                <label for="commentName">Name</label>
+                <input id="commentName" type="text" required maxlength="80" autocomplete="name">
+              </div>
+              <div class="select">
+                <label for="commentEmail">Email</label>
+                <input id="commentEmail" type="email" required maxlength="254" autocomplete="email">
+              </div>
+            </div>
+            <div class="select">
+              <label for="commentText">Comment</label>
+              <textarea id="commentText" required minlength="10" maxlength="1000" rows="4"></textarea>
+            </div>
+            <input type="text" name="website" id="commentHoneypot" aria-hidden="true" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;height:0;width:0;padding:0;border:0;overflow:hidden">
+            <div class="turnstile-slot" id="commentTurnstileSlot"></div>
+            <p class="error-text" id="commentError" role="alert" hidden></p>
+            <div class="filter-actions">
+              <button type="submit" class="primary" id="commentSubmit">Post comment</button>
+            </div>
+            <p class="help">Comments are reviewed before they appear. Your email is never published — approved comments show your name and what you wrote.</p>
+          </form>
+          <p class="rate-done" id="commentDone" hidden><span id="commentDoneMsg"></span></p>
         </section>
       </section>
 

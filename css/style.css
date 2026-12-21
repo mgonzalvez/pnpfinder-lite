@@ -1315,3 +1315,27 @@ html[data-theme="dark"] .fact-chip-free {
 }
 a.fact-chip { text-decoration: none; cursor: pointer; }
 a.fact-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ===== Comments (game-details-plan.md §6) =====
+   Form reuses the rating panel's classes (.rate-fields/.select/.error-text/
+   .filter-actions/.help/.rate-done/.turnstile-slot); these styles cover the
+   comment list + the textarea-specific bits. */
+#commentsList { margin-bottom: .4rem; }
+.comments-empty { color: var(--text-secondary); font-size: .9rem; margin: .3rem 0 .9rem; }
+.comment {
+  border-bottom: 1px solid var(--panel-border);
+  padding: .65rem 0;
+}
+.comment:last-of-type { border-bottom: 0; }
+.comment-meta {
+  font-family: var(--mono); font-size: .7rem; color: var(--muted);
+  margin-bottom: .25rem;
+}
+.comment-text {
+  margin: 0; font-size: .92rem; line-height: 1.55;
+  white-space: pre-wrap; /* preserve commenter line breaks */
+  overflow-wrap: anywhere;
+}
+.comment-form { margin-top: .4rem; }
+.comment-form .select { margin-bottom: .7rem; }
+.comment-form textarea { resize: vertical; }

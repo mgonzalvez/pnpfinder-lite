@@ -1,0 +1,161 @@
+name: Sync comments.csv from Comments tab (approved only, no emails)
+
+# Reads the private Comments tab via a Google service account and commits
+# APPROVED comments (Game Key, Name, Comment, Timestamp) to data/comments.csv.
+# Commenter emails never leave the sheet — same PII rule as the votes sync.
+# Pre-moderation: /api/comment appends rows with Status=pending; the site
+# owner flips them to approved/rejected, and this workflow publishes the
+# approved ones (game-details-plan.md §6.3).
+#
+# Required setup (all shared with the votes sync — see voting-plan.md §3.1):
+#   - Secret  VOTES_SYNC_CREDENTIALS : service-account JSON (Editor on workbook)
+#   - Secret  VOTES_SPREADSHEET_ID   : the games spreadsheet's real ID
+#   - Variable COMMENTS_SHEET_TAB    : tab name (optional; default "Comments")
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"        # every 30 minutes (UTC), like the other syncs
+  workflow_dispatch:              # allow manual runs
+
+permissions:
+  contents: write
+
+env:
+  COMMENTS_SHEET_TAB: ${{ vars.COMMENTS_SHEET_TAB || 'Comments' }}
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Check required secrets
+        env:
+          CREDS: ${{ secrets.VOTES_SYNC_CREDENTIALS }}
+          SHEET_ID: ${{ secrets.VOTES_SPREADSHEET_ID }}
+        run: |
+          if [ -z "$CREDS" ] || [ -z "$SHEET_ID" ]; then
+            echo "::error::VOTES_SYNC_CREDENTIALS and/or VOTES_SPREADSHEET_ID secrets are not set. Comments cannot sync until they are."
+            exit 1
+          fi
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3
+          python3 -m pip install --quiet gspread
+
+      - name: Publish approved comments -> data/comments.csv
+        env:
+          VOTES_SYNC_CREDENTIALS: ${{ secrets.VOTES_SYNC_CREDENTIALS }}
+          VOTES_SPREADSHEET_ID: ${{ secrets.VOTES_SPREADSHEET_ID }}
+        run: |
+          set -euo pipefail
+          mkdir -p data
+          python3 - << 'PY'
+          import csv, json, os, sys
+          import gspread
+
+          OUT = "data/comments.csv"
+          HEADER = ["Game Key", "Name", "Comment", "Timestamp"]
+          TAB = os.environ.get("COMMENTS_SHEET_TAB", "Comments")
+
+          def write_rows(rows):
+              with open(OUT, "w", newline="", encoding="utf-8") as f:
+                  w = csv.writer(f)
+                  w.writerow(HEADER)
+                  w.writerows(rows)
+
+          creds = json.loads(os.environ["VOTES_SYNC_CREDENTIALS"])
+          gc = gspread.service_account_from_dict(creds)
+          try:
+              sh = gc.open_by_key(os.environ["VOTES_SPREADSHEET_ID"])
+          except Exception as e:
+              print(f"::error::Could not open spreadsheet: {e}")
+              sys.exit(1)
+
+          try:
+              ws = sh.worksheet(TAB)
+          except gspread.WorksheetNotFound:
+              print(f"::warning::Tab '{TAB}' not found yet — writing header-only comments.csv.")
+              write_rows([])
+              sys.exit(0)
+
+          values = ws.get_all_values()
+          if not values:
+              write_rows([])
+              sys.exit(0)
+
+          # Header-driven column lookup (case-insensitive), so column order is flexible.
+          header = [h.strip().lower() for h in values[0]]
+          def col(name):
+              return header.index(name) if name in header else None
+          i_ts, i_key, i_comment, i_status = col("timestamp"), col("game key"), col("comment"), col("status")
+          i_name, i_email = col("name"), col("email")
+          if i_key is None or i_comment is None or i_status is None or i_name is None or i_email is None:
+              print(f"::error::Comments tab header missing required columns. Found: {values[0]}")
+              sys.exit(1)
+
+          seen = set()   # (email, game key) — one published comment per pair, earliest wins
+          rows = []
+          skipped = 0
+          for row in values[1:]:
+              def get(i):
+                  return str(row[i]).strip() if i is not None and i < len(row) else ""
+              if get(i_status).lower() != "approved":
+                  continue  # pending / rejected stay private
+              email = get(i_email).lower()
+              gkey = get(i_key)
+              ts = get(i_ts)
+              comment = get(i_comment)
+              name = get(i_name)
+              if not gkey or not comment or not ts or not name:
+                  skipped += 1
+                  continue
+              pair = (email, gkey)
+              if pair in seen:
+                  skipped += 1  # duplicate slipped past the API — dedupe here (safety net)
+                  continue
+              seen.add(pair)
+              rows.append([gkey, name, comment, ts])
+
+          rows.sort(key=lambda r: r[3])  # chronological, oldest first
+          write_rows(rows)
+          print(f"Published {len(rows)} approved comments ({skipped} rows skipped/deduped).")
+          PY
+
+      - name: Detect changes
+        id: diff
+        run: |
+          if [ ! -f data/comments.csv ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          elif ! git ls-files --error-unmatch data/comments.csv >/dev/null 2>&1; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            if diff -q <(git show HEAD:data/comments.csv) data/comments.csv >/dev/null 2>&1; then
+              echo "changed=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+      - name: Commit & push (direct)
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          git config --global user.name  "pnpfinder-bot"
+          git config --global user.email "bot@users.noreply.github.com"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git add data/comments.csv
+          git fetch origin main
+          git checkout main
+          git pull --rebase origin main || true
+          if git diff --cached --quiet; then
+            echo "Nothing to commit. exit 0"
+            exit 0
+          fi
+          git commit -m "chore: sync comments.csv from Comments tab (approved only)"
+          git push origin main

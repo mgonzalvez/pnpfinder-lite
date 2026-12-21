@@ -12,7 +12,8 @@ import { readFile, writeFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { dirname } from "node:path";
-import { onRequestPost } from "../functions/api/vote.js";
+import { onRequestPost as onVotePost } from "../functions/api/vote.js";
+import { onRequestPost as onCommentPost } from "../functions/api/comment.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = Number(process.argv[2] || 8125);
@@ -73,6 +74,7 @@ const env = {
   }),
   VOTES_SPREADSHEET_ID: "dev-sheet",
   VOTES_SHEET_TAB: "Votes",
+  COMMENTS_SHEET_TAB: "Comments",
   GITHUB_OWNER: "mgonzalvez",
   GITHUB_REPO: "pnpfinder-lite",
   VOTES_KV: {
@@ -101,7 +103,7 @@ const TYPES = {
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
 
-  if (url.pathname === "/api/vote") {
+  if (url.pathname === "/api/vote" || url.pathname === "/api/comment") {
     if (req.method === "OPTIONS") {
       res.writeHead(204, {
         "Access-Control-Allow-Origin": "*",
@@ -118,7 +120,8 @@ const server = createServer(async (req, res) => {
       headers: { "Content-Type": "application/json", "CF-Connecting-IP": req.socket.remoteAddress || "127.0.0.1" },
       body,
     });
-    const response = await onRequestPost({ request, env });
+    const handler = url.pathname === "/api/comment" ? onCommentPost : onVotePost;
+    const response = await handler({ request, env });
     res.writeHead(response.status, Object.fromEntries(response.headers.entries()));
     res.end(Buffer.from(await response.arrayBuffer()));
     return;
