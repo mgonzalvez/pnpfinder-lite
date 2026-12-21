@@ -1,6 +1,12 @@
-/* PnPFinder — Game Details page (image on top; meta below; overview uses "Long Description"/alias; theme toggle) */
+/* PnPFinder — Game Details page (Phase 1 hero: poster + at-a-glance chips + hero
+   rating; overview uses "Long Description"/alias with duplicate suppression; theme
+   toggle). See game-details-plan.md §4. */
+
+import { gameKeyOf } from "./gamekey.js";
+import { ratingDisplayEl } from "./rating-display.js";
 
 const CSV_URL = "/data/games.csv";
+const VOTES_URL = "/data/vote-counts.csv";
 
 /* Canonicalization & parsing helpers (match script.js) */
 const MULTIVALUE_SEP = /[;,|]/;
@@ -91,6 +97,16 @@ function remapRow(row, headerMap){
 
 function normalizeStr(v){ return (v ?? "").toString().trim(); }
 
+/* Display formatters (match script.js — ui-update-plan.md §4.4) */
+function formatPlayers(v){
+  const s = normalizeStr(v);
+  if (!s) return "";
+  return s === "1" ? "1 player" : `${s} players`;
+}
+function formatPlaytime(v){
+  return normalizeStr(v).replace(/\s*mins?(?:utes)?\b/i, " min");
+}
+
 /* Image helpers (match script.js) */
 function firstUrlLike(raw) {
   if (!raw) return "";
@@ -126,7 +142,8 @@ const mainEl = $("#detailMain");
 const articleEl = $("#gameDetail");
 const notFoundEl = $("#notFound");
 
-const thumbEl = $("#detailThumb");
+const posterEl = $("#detailPoster");
+const posterFallbackEl = $("#detailPosterFallback");
 const titleEl = $("#detailTitle");
 const bylineEl = $("#detailByline");
 
@@ -139,6 +156,7 @@ const reportEl = $("#reportLink");
 
 const fields = {
   freePaid: $("#freePaid"),
+  price: $("#price"),
   releaseYear: $("#releaseYear"),
   players: $("#players"),
   playtime: $("#playtime"),
@@ -151,9 +169,26 @@ const fields = {
   category: $("#category"),
   crafting: $("#crafting"),
   languages: $("#languages"),
-  printComponents: $("#printComponents"),
-  otherComponents: $("#otherComponents"),
 };
+
+/* ---------- vote aggregates for the hero rating (game-details-plan.md D-G5) ---------- */
+let voteStats = null; // Map<gameKey,{votes,avg}>; null = counts unavailable
+
+function parseVoteCounts(text){
+  if (!text || typeof Papa === "undefined") return null;
+  try {
+    const map = new Map();
+    const rows = Papa.parse(text, { header: true, skipEmptyLines: true }).data;
+    for (const r of rows) {
+      const k = String(r["Game Key"] || "").trim();
+      if (!k) continue;
+      const votes = parseInt(r["Votes"], 10) || 0;
+      const avg = parseFloat(r["Avg Rating"]);
+      map.set(k, { votes, avg: Number.isFinite(avg) ? avg : 0 });
+    }
+    return map;
+  } catch { return null; }
+}
 
 function fill(el, text){ el.textContent = normalizeStr(text) || "—"; }
 function mailtoReport(title, id, dl1, dl2){
@@ -174,21 +209,46 @@ Link 2: ${dl2 || "(none)"}
 }
 
 function renderDetail(row){
-  // Title + byline
+  // Title + byline (designer • publisher • year)
   fill(titleEl, row["Game Title"]);
   const designer = normalizeStr(row["Designer"]);
   const publisher = normalizeStr(row["Publisher"]);
-  bylineEl.textContent = [designer, publisher].filter(Boolean).join(" • ");
+  const year = normalizeStr(row["Release Year"]);
+  bylineEl.textContent = [designer, publisher, year].filter(Boolean).join(" • ");
 
   // Short description (one-liner) shown under image block
-  fill(shortDescEl, row["One-Sentence Short Description"]);
+  const shortText = normalizeStr(row["One-Sentence Short Description"]);
+  fill(shortDescEl, shortText);
 
-  // Overview: prefer "Long Description" (aliased from "Game Description" if needed)
+  // Overview: prefer "Long Description"; omit when it merely echoes the lead (§4.7)
   const longPref = normalizeStr(row["Long Description"]) || normalizeStr(row["Game Description"]);
-  fill(longDescEl, longPref);
+  const overviewEl = $("#overviewSection");
+  if (longPref && longPref !== shortText) {
+    longDescEl.textContent = "";
+    for (const part of longPref.split(/\n\s*\n/)) {
+      const t = part.trim();
+      if (!t) continue;
+      const p = document.createElement("p");
+      p.textContent = t;
+      longDescEl.appendChild(p);
+    }
+    if (overviewEl) overviewEl.hidden = false;
+  } else if (overviewEl) {
+    overviewEl.hidden = true;
+  }
+
+  // Hero: at-a-glance chips + rating display (or the unrated invitation)
+  renderChips(row);
+  renderHeroRate(row);
 
   // Facts
   fill(fields.freePaid, row["Free or Paid"]);
+  const priceText = normalizeStr(row["Price"]);
+  const priceRow = $("#priceRow");
+  if (priceText) {
+    fill(fields.price, priceText);
+    if (priceRow) priceRow.hidden = false;
+  }
   fill(fields.releaseYear, row["Release Year"]);
   fill(fields.players, row["Number of Players"]);
   fill(fields.playtime, row["Playtime"]);
@@ -201,21 +261,33 @@ function renderDetail(row){
   fill(fields.category, row["Game Category"]);
   fill(fields.crafting, row["PnP Crafting Challenge Level"]);
   fill(fields.languages, row["Languages"]);
-  fill(fields.printComponents, row["Print Components"]);
-  fill(fields.otherComponents, row["Other Components"]);
 
-  // Image (wide hero)
+  // Components as pill lists (§4.6); section omitted when empty
+  renderComponents("printComponents", "printComponentsWrap", row["Print Components"]);
+  renderComponents("otherComponents", "otherComponentsWrap", row["Other Components"]);
+  const compSection = $("#componentsSection");
+  if (compSection) {
+    compSection.hidden = !(normalizeStr(row["Print Components"]) || normalizeStr(row["Other Components"]));
+  }
+
+  // Poster image (§4.1); fallback = titled placeholder on missing/broken art
+  const title = normalizeStr(row["Game Title"]);
+  if (posterFallbackEl) posterFallbackEl.textContent = title;
   const url = getImageUrl(row);
   if (url) {
     const img = document.createElement("img");
     img.src = url;
-    img.alt = normalizeStr(row["Game Title"]) || "Game image";
-    img.loading = "lazy";
+    img.alt = "";
+    // Eager, not lazy: the poster is above the fold and is this page's LCP
+    // element — lazy's intersection gating only delays it (badly in
+    // throttled tabs).
+    img.loading = "eager";
     img.decoding = "async";
     img.referrerPolicy = "no-referrer";
-    img.onerror = () => thumbEl.remove();
-    thumbEl.appendChild(img);
-    thumbEl.removeAttribute("aria-hidden");
+    img.onerror = () => { img.remove(); if (posterEl) posterEl.classList.add("no-img"); };
+    if (posterEl) posterEl.appendChild(img);
+  } else if (posterEl) {
+    posterEl.classList.add("no-img");
   }
 
   // Downloads below image
@@ -237,9 +309,9 @@ function renderDetail(row){
     secondaryDlEl.hidden = true;
   }
 
-  // Report mailto
+  // Report mailto (the link lives in the back-nav now, D-G3)
   const id = new URLSearchParams(location.search).get("id") || "";
-  reportEl.href = mailtoReport(normalizeStr(row["Game Title"]) || "Unknown Game", id, dl1, dl2);
+  reportEl.href = mailtoReport(title || "Unknown Game", id, dl1, dl2);
 
   // Reveal
   articleEl.hidden = false;
@@ -247,12 +319,81 @@ function renderDetail(row){
   // Announce the real title (vote.js reads the flag / waits for this event;
   // reading the <h2> placeholder would resolve with "Game Title"). The flag
   // exists because details.js can finish before vote.js evaluates (module race).
-  window.__pnpGameLoadedTitle = normalizeStr(row["Game Title"]);
+  window.__pnpGameLoadedTitle = title;
   window.dispatchEvent(new CustomEvent("pnp:game-loaded", {
     detail: { title: window.__pnpGameLoadedTitle },
   }));
 }
 
+/* ---------- hero pieces (game-details-plan.md Phase 1) ---------- */
+function renderChips(row){
+  const wrap = $("#detailChips");
+  if (!wrap) return;
+  wrap.textContent = "";
+  const chips = [];
+  const cost = normalizeStr(row["Free or Paid"]);
+  if (cost) chips.push({ text: cost, free: cost === "Free", sr: "Cost: " });
+  const players = formatPlayers(row["Number of Players"]);
+  if (players) chips.push({ text: players });
+  const playtime = formatPlaytime(row["Playtime"]);
+  if (playtime) chips.push({ text: playtime });
+  const theme = normalizeStr(row["Theme"]);
+  if (theme) chips.push({ text: theme });
+  const mech = normalizeStr(row["Main Mechanism"]);
+  if (mech) chips.push({ text: mech });
+  for (const c of chips) {
+    const el = document.createElement("span");
+    el.className = "fact-chip" + (c.free ? " fact-chip-free" : "");
+    if (c.sr) {
+      const sr = document.createElement("span");
+      sr.className = "sr-only";
+      sr.textContent = c.sr;
+      el.appendChild(sr);
+    }
+    el.appendChild(document.createTextNode(c.text));
+    wrap.appendChild(el);
+  }
+}
+
+function renderHeroRate(row){
+  const wrap = $("#detailRate");
+  if (!wrap) return;
+  wrap.textContent = "";
+  // Counts unavailable → say nothing rather than claim "unrated"
+  if (voteStats === null) return;
+  const key = gameKeyOf(normalizeStr(row["Game Title"]));
+  const st = key ? voteStats.get(key) : null;
+  if (st && st.votes > 0) {
+    const el = ratingDisplayEl(st);
+    if (el) {
+      el.classList.add("rd-hero");
+      wrap.appendChild(el);
+    }
+  } else {
+    const p = document.createElement("p");
+    p.className = "unrated-note";
+    p.appendChild(document.createTextNode("Not yet rated — "));
+    const a = document.createElement("a");
+    a.href = "#ratePanel";
+    a.textContent = "be the first →";
+    p.appendChild(a);
+    wrap.appendChild(p);
+  }
+}
+
+function renderComponents(listId, wrapId, raw){
+  const ul = $("#" + listId);
+  const wrap = $("#" + wrapId);
+  if (!ul || !wrap) return;
+  ul.textContent = "";
+  const items = normalizeStr(raw).split(MULTIVALUE_SEP).map(s => s.trim()).filter(Boolean);
+  for (const it of items) {
+    const li = document.createElement("li");
+    li.textContent = it;
+    ul.appendChild(li);
+  }
+  wrap.hidden = items.length === 0;
+}
 /* Boot */
 (async function init(){
   $("#year").textContent = new Date().getFullYear();
@@ -263,6 +404,13 @@ function renderDetail(row){
   const idx = idParam != null ? parseInt(idParam, 10) : NaN;
 
   const csvText = await fetch(CSV_URL).then(r=>r.text());
+  // Hero rating needs aggregates; a failed fetch leaves voteStats null (the hero
+  // says nothing rather than claiming "unrated"). vote.js fetches the same CSV
+  // for its own summary — small file; contracts kept separate on purpose (§4.10).
+  const votesText = await fetch(VOTES_URL, { cache: "no-cache" })
+    .then(r => (r.ok ? r.text() : null))
+    .catch(() => null);
+  voteStats = parseVoteCounts(votesText);
   const parsed = Papa.parse(csvText, {
     header: true,
     skipEmptyLines: true,
