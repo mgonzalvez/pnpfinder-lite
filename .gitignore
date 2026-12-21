@@ -1,2 +1,5 @@
 # Dev-server artifact (tests/dev-server.mjs records appended rows here)
 tests/last-append.json
+
+# Email-derived log with reporter PII — never commit
+DEAD-LINK-REPORTS.md
