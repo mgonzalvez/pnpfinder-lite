@@ -374,6 +374,33 @@ function clearAllFilters(){
   applyFiltersNow();
 }
 
+/* Read-only facet params (game-details-plan.md §5.5): ?mechanism= &theme= &
+   category= &mode= seed the matching filter select — powers the "Explore:"
+   links on related games. Same session-only pattern as ?sort/?rated: applied
+   to the view, never persisted. Stale values (no longer in the data) are
+   ignored — the select stays "Any". */
+const FACET_URL_PARAMS = {
+  mechanism: "Main Mechanism",
+  theme: "Theme",
+  category: "Game Category",
+  mode: "Gameplay Mode",
+};
+
+function seedFacetsFromUrl(){
+  const params = new URLSearchParams(location.search);
+  let seeded = false;
+  for (const [param, column] of Object.entries(FACET_URL_PARAMS)) {
+    const val = params.get(param);
+    if (!val) continue;
+    const sel = $$("#filtersPanel select").find(s => s.name === column);
+    if (sel && [...sel.options].some(o => o.value === val)) {
+      sel.value = val;
+      seeded = true;
+    }
+  }
+  if (seeded) readFiltersFromUI();
+}
+
 /* ---------- Active filter chips + count badge (ui-update-plan.md §4.2) ----------
    Collapsible panel must never cause amnesia: every applied filter renders as a
    removable chip above the results, plus one Clear all. */
@@ -955,5 +982,6 @@ function setView(mode){
 
   buildFiltersUI(rawRows);
   buildShelf();
+  seedFacetsFromUrl();
   applyFiltersNow();
 })();

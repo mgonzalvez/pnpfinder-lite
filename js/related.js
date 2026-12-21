@@ -3,8 +3,15 @@
    phrase-token Jaccard on theme/mechanism/category/mode, interval + ordinal
    affinity on players/playtime/complexity/age, curated-lists overlap as a strong
    signal, and a bounded quality boost from vote-counts.csv (tie-break level —
-   never overrides similarity). Pure compute is exported for the smoke test;
-   rendering mirrors the shelf card (.tr-card) minus rank chips. */
+   never overrides similarity).
+
+   Added 2026-12-21 (Martin's ask, §5.5): every match carries up to two plain
+   reason fragments ("Shares IN-HAND GAMES", "Deck Building", "solo") rendered
+   under the card title, and the section offers "Explore:" facet chips linking
+   to the catalog pre-filtered via read-only URL params.
+
+   Pure compute is exported for the smoke test; rendering mirrors the shelf
+   card (.tr-card) minus rank chips. */
 
 import { gameKeyOf } from "./gamekey.js";
 import { ratingDisplayEl } from "./rating-display.js";
@@ -72,6 +79,19 @@ function jaccard(a, b){
   for (const x of a) if (b.has(x)) inter++;
   return inter / (a.size + b.size - inter);
 }
+/* shared phrases between two multi-value fields, in the current row's casing */
+function sharedPhrases(curRaw, otherRaw){
+  const a = tokenSet(curRaw), b = tokenSet(otherRaw);
+  if (!a.size || !b.size) return [];
+  const orig = new Map();
+  for (const t of normalizeStr(curRaw).split(SEP)) {
+    const w = t.trim();
+    if (w.length > 2) orig.set(w.toLowerCase(), w);
+  }
+  const shared = [];
+  for (const t of a) if (b.has(t)) shared.push(orig.get(t) || t);
+  return shared;
+}
 function parseRange(v){
   const m = normalizeStr(v).match(/(\d+)\s*[-–—]\s*(\d+)/);
   if (m) return [Math.min(+m[1], +m[2]), Math.max(+m[1], +m[2])];
@@ -116,6 +136,52 @@ function qualityFactor(voteStats, row){
   if (!st || st.votes <= 0) return 0;
   const avg = Math.min(5, Math.max(0, st.avg || 0)) / 5;
   return avg * Math.min(1, Math.log(1 + st.votes) / Math.log(11));
+}
+
+/* ---------- why-this-game reason fragments (§5.5) ----------
+   Precedence: shared curated lists > mechanism > theme > category > player
+   overlap > playtime/complexity fallback. Max two fragments, plain words. */
+function matchReasons(cur, row){
+  const out = [];
+  const lists = sharedPhrases(cur["Curated Lists"], row["Curated Lists"]);
+  if (lists.length) {
+    out.push(lists.length === 1 ? `Shares ${lists[0]}` : `Shares ${lists[0]} +${lists.length - 1}`);
+  }
+  if (out.length < 2) {
+    const mech = sharedPhrases(cur["Main Mechanism"], row["Main Mechanism"]);
+    if (mech.length) out.push(mech[0]);
+  }
+  if (out.length < 2) {
+    const th = sharedPhrases(cur["Theme"], row["Theme"]);
+    if (th.length) out.push(th[0]);
+  }
+  if (out.length < 2) {
+    const cat = sharedPhrases(cur["Game Category"], row["Game Category"]);
+    if (cat.length) out.push(cat[0]);
+  }
+  if (out.length < 2) {
+    const cp = parseRange(cur["Number of Players"]), rp = parseRange(row["Number of Players"]);
+    if (cp && rp) {
+      if (cp[1] === 1 && rp[1] === 1) out.push("solo");
+      else {
+        const lo = Math.max(cp[0], rp[0]), hi = Math.min(cp[1], rp[1]);
+        if (lo <= hi) {
+          if (lo === hi) out.push(lo === 1 ? "1 player" : `${lo} players`);
+          else out.push(`${lo}–${hi} players`);
+        }
+      }
+    }
+  }
+  if (!out.length) {
+    const cm = parseMinutes(cur["Playtime"]), rm = parseMinutes(row["Playtime"]);
+    if (cm != null && rm != null && ratioAffinity(cm, rm) >= 0.6) out.push("similar playtime");
+    else {
+      const cc = COMPLEXITY_ORDER[normalizeStr(cur["Gameplay Complexity"]).toUpperCase()];
+      const rc = COMPLEXITY_ORDER[normalizeStr(row["Gameplay Complexity"]).toUpperCase()];
+      if (cc != null && cc === rc) out.push(`${normalizeStr(row["Gameplay Complexity"]).toUpperCase()} complexity`);
+    }
+  }
+  return out.slice(0, 2);
 }
 
 /* ---------- pure compute (exported for tests/related-smoke.mjs) ---------- */
@@ -167,6 +233,7 @@ export function computeRelated(currentRow, allRows, voteStats){
       score: sim + BOOST_MAX * quality,
       quality,
       listCount: tokenSet(row["Curated Lists"]).size,
+      reasons: matchReasons(currentRow, row),
     });
   }
 
@@ -176,7 +243,7 @@ export function computeRelated(currentRow, allRows, voteStats){
     (b.listCount - a.listCount) ||
     normalizeStr(a.row["Game Title"]).localeCompare(normalizeStr(b.row["Game Title"]), undefined, { numeric: true, sensitivity: "base" }));
 
-  return scored.slice(0, MAX_RESULTS).map(s => s.row);
+  return scored.slice(0, MAX_RESULTS).map(s => ({ row: s.row, reasons: s.reasons }));
 }
 
 /* ---------- rendering (shelf-card component minus rank chips) ---------- */
@@ -191,7 +258,7 @@ export function renderRelated(currentRow, allRows, voteStats){
   if (results.length < MIN_RESULTS) return; // §5.3: hide rather than show a thin row
   section.hidden = false;
 
-  for (const r of results) {
+  for (const { row: r, reasons } of results) {
     const title = normalizeStr(r["Game Title"]) || "Untitled";
 
     const card = document.createElement("a");
@@ -226,6 +293,14 @@ export function renderRelated(currentRow, allRows, voteStats){
 
     card.append(cover, h);
 
+    // Why this game (§5.5): up to two plain fragments under the title
+    if (reasons && reasons.length) {
+      const rs = document.createElement("div");
+      rs.className = "tr-reason";
+      rs.textContent = reasons.join(" · ");
+      card.appendChild(rs);
+    }
+
     const key = gameKeyOf(title);
     const st = key && voteStats ? voteStats.get(key) : null;
     const ratingEl = st && st.votes > 0 ? ratingDisplayEl(st) : null;
@@ -242,4 +317,45 @@ export function renderRelated(currentRow, allRows, voteStats){
 
     rowEl.appendChild(card);
   }
+
+  renderExploreChips(currentRow);
+}
+
+/* ---------- explore facets (§5.5) ----------
+   Chip links for the current game's browsable facets; each opens the catalog
+   pre-filtered via read-only URL params (seeded by script.js seedFacetsFromUrl). */
+const EXPLORE_FACETS = [
+  ["Main Mechanism", "mechanism"],
+  ["Theme", "theme"],
+  ["Game Category", "category"],
+  ["Gameplay Mode", "mode"],
+];
+
+function renderExploreChips(row){
+  const wrap = document.getElementById("relatedExplore");
+  if (!wrap) return;
+  wrap.textContent = "";
+  wrap.hidden = true;
+
+  const seen = new Set();
+  let count = 0;
+  const links = [];
+  for (const [column, param] of EXPLORE_FACETS) {
+    const val = normalizeStr(row[column]);
+    if (!val || seen.has(val.toLowerCase())) continue;
+    seen.add(val.toLowerCase());
+    count++;
+    const a = document.createElement("a");
+    a.className = "fact-chip explore-chip";
+    a.href = `/?${param}=${encodeURIComponent(val)}`;
+    a.textContent = val;
+    a.setAttribute("aria-label", `Browse all ${val} games`);
+    links.push(a);
+  }
+  if (!count) return;
+  const lead = document.createElement("span");
+  lead.className = "explore-lead";
+  lead.textContent = "Explore:";
+  wrap.append(lead, ...links);
+  wrap.hidden = false;
 }

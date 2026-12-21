@@ -10,7 +10,7 @@ function check(name, cond){
   else { fail++; console.log("FAIL " + name); }
 }
 
-const mk = (i, o) => ({ _idx: i, ...o });
+const mk = (i, o) => ({ ...o, _idx: i }); // _idx LAST: fixtures spreading spy would otherwise clobber the intended index (spy._idx === 0 made solo fixtures skip each other as "self")
 
 /* Fixture: one current game + a spread of candidates */
 const spy = mk(0, {
@@ -50,45 +50,64 @@ const inHandB = mk(5, {
   "Curated Lists": "IN-HAND GAMES",
 });
 const rows = [spy, espionageHands, coffee, workers, inHandA, inHandB];
+const titles = (r) => r.map(x => x.row["Game Title"]);
 
 /* 1. Most-similar candidate ranks first (facet overlap dominates) */
 let r = computeRelated(spy, rows, null);
-check("similar game ranks first", r[0] && r[0]["Game Title"] === "Espionage Hands");
-check("self excluded", !r.some(x => x._idx === 0));
-check("unrelated game ranks below similar", r.indexOf(coffee) > r.indexOf(espionageHands) || !r.includes(coffee));
+check("similar game ranks first", r[0] && r[0].row["Game Title"] === "Espionage Hands");
+check("self excluded", !r.some(x => x.row._idx === 0));
+check("unrelated game ranks below similar",
+  titles(r).indexOf("Coffee Cards") > titles(r).indexOf("Espionage Hands") || !titles(r).includes("Coffee Cards"));
 
 /* 2. Quality boost breaks ties among equal similarity, never substitutes */
-const voteStats = new Map([["espionage hands", { votes: 2, avg: 5 }]]);
 const twinA = mk(10, { ...espionageHands, "Game Title": "Twin Alpha" });
 const twinB = mk(11, { ...espionageHands, "Game Title": "Twin Beta" });
 const rowsT = [spy, twinA, twinB, coffee, workers];
 // no ratings: deterministic title order
 let rt = computeRelated(spy, rowsT, null);
-check("no-votes: deterministic order", rt[0] && rt[0]["Game Title"] === "Twin Alpha");
-// rating flips the tie
+check("no-votes: deterministic order", rt[0] && rt[0].row["Game Title"] === "Twin Alpha");
+// rating flips the tie (gameKeyOf emits snake_case keys)
 const vs2 = new Map([["twin_beta", { votes: 2, avg: 5 }]]);
 let rt2 = computeRelated(spy, rowsT, vs2);
-check("rated twin outranks unrated twin (tie-break)", rt2[0] && rt2[0]["Game Title"] === "Twin Beta");
+check("rated twin outranks unrated twin (tie-break)", rt2[0] && rt2[0].row["Game Title"] === "Twin Beta");
 // a highly-rated but dissimilar game must NOT jump the queue
 const star = mk(12, { ...coffee, "Game Title": "Star Coffee" });
 const vs3 = new Map([["star_coffee", { votes: 50, avg: 5 }]]);
 let rt3 = computeRelated(spy, rowsT, vs3);
-check("quality cannot override similarity", rt3[0] && rt3[0]["Game Title"].startsWith("Twin"));
+check("quality cannot override similarity", rt3[0] && rt3[0].row["Game Title"].startsWith("Twin"));
 
 /* 3. Curated-lists overlap is a strong signal */
 const listCur = mk(20, { ...inHandA, "Game Title": "List Anchor", "Curated Lists": "IN-HAND GAMES" });
 const listMatch = mk(21, { ...inHandB, "Game Title": "List Match", "Curated Lists": "IN-HAND GAMES; STAFF PICKS" });
 const listNoise = mk(22, { ...workers, "Game Title": "List Noise" });
 let rl = computeRelated(listCur, [listCur, listMatch, listNoise, spy], null);
-check("shared curated list ranks first", rl[0] && rl[0]["Game Title"] === "List Match");
+check("shared curated list ranks first", rl[0] && rl[0].row["Game Title"] === "List Match");
 
-/* 4. Graceful degradation: no facets -> nothing */
-const empty = mk(30, { "Game Title": "Empty" });
+/* 4. Reason fragments (§5.5) */
+const espEntry = r.find(x => x.row["Game Title"] === "Espionage Hands");
+check("mechanism reason present", espEntry && espEntry.reasons.includes("Deck Building"));
+check("theme reason present", espEntry && espEntry.reasons.includes("Spies"));
+check("reasons capped at 2", espEntry && espEntry.reasons.length <= 2);
+const listEntry = rl[0];
+check("list reason present", listEntry && listEntry.reasons[0].startsWith("Shares IN-HAND GAMES"));
+// numeric-only match still gets a reason (players overlap)
+const soloA = mk(30, { ...spy, "Game Title": "Solo Anchor", "Theme": "", "Main Mechanism": "", "Game Category": "", "Gameplay Mode": "", "Curated Lists": "" });
+const soloB = mk(31, { ...spy, "Game Title": "Solo Match", "Theme": "", "Main Mechanism": "", "Game Category": "", "Gameplay Mode": "", "Curated Lists": "" });
+const rs = computeRelated(soloA, [soloA, soloB, coffee, workers], null);
+check("numeric-only match gets a reason", rs.length > 0 && rs[0].reasons.length > 0);
+// grammar: solo current vs 1-2 candidate overlap -> "1 player", never "1 players"
+const soloC = mk(32, { ...spy, "Game Title": "Solo Wider", "Number of Players": "1-2", "Theme": "", "Main Mechanism": "", "Game Category": "", "Gameplay Mode": "", "Curated Lists": "" });
+const rg = computeRelated(soloA, [soloA, soloC, coffee, workers], null);
+const gEntry = rg.find(x => x.row["Game Title"] === "Solo Wider");
+check("overlap reason pluralized correctly", gEntry && gEntry.reasons.includes("1 player") && !gEntry.reasons.some(x => x === "1 players"));
+
+/* 5. Graceful degradation: no facets -> nothing */
+const empty = mk(40, { "Game Title": "Empty" });
 check("no-facet game yields nothing", computeRelated(empty, rows, null).length === 0);
 
-/* 5. Cap at MAX_RESULTS */
-const many = [mk(40, { ...spy })];
-for (let i = 0; i < 12; i++) many.push(mk(50 + i, { ...spy, "Game Title": "Clone " + i }));
+/* 6. Cap at MAX_RESULTS */
+const many = [mk(50, { ...spy })];
+for (let i = 0; i < 12; i++) many.push(mk(60 + i, { ...spy, "Game Title": "Clone " + i }));
 check("capped results", computeRelated(spy, many, null).length <= 6);
 
 console.log(`\n${pass} passed, ${fail} failed`);
