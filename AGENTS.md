@@ -124,6 +124,18 @@ form on `game.html`) + `sync-comments.yml` (publishes **approved** rows only →
   separate counters.
 - Smoke test: `node tests/comments-smoke.mjs` (23 checks; mocks all externals).
   `tests/dev-server.mjs` also runs `/api/comment` in-process.
+- **Done-state (game.html):** `js/comments.js` stores sha256 of the submitted
+  text (never the text) under `commented:<gameKey>` and matches it against the
+  published comments on load — live → form hidden, no banner (the list is the
+  confirmation); pending → "awaiting moderation"; legacy timestamp values →
+  neutral always-true message. Fixes the stale banner that outlived approval.
+- **Discovery (index, `js/script.js`):** `loadCommentCounts()` joins
+  `data/comments.csv` counts by game key → powers the toolbar **"Has comments"
+  toggle** (`#chipHasComments`, same treatment as the rating toggles: outside
+  chips/badge, reset by Clear-all), the **comment badge** on cards + list rows
+  (`commentBadge()` — speech-bubble + count, aria "N comments"), and the
+  **"Most commented" sort** (`?sort=most-commented` seeds like the others;
+  count desc, ties alphabetical).
 
 ## Game detail pages 2026-12-21 — hero, recommendations, comments
 

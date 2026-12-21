@@ -3,7 +3,9 @@
 **Status:** DECISIONS LOCKED (all recs) · **ALL THREE PHASES LIVE on
 pnpfinder.com** (2026-12-21) — phase 1 `5549047`, phase 2 `02c1e91` +
 `32e2ccd` + `6d78c58`, phase 3 `019729c` (+ docs `0d7b8ca`); live markers,
-function probe (400 on empty body), and workflow registration all verified
+function probe (400 on empty body), and workflow registration all verified ·
+**Comments follow-ups LIVE** (`22f9b49`): done-state fix + Has-comments
+toggle, badge, Most-commented sort (§15)
 **Date:** 2026-12-21
 **Scope:** `game.html` + `js/details.js` + `css/style.css` (phase 1); client-side
 recommendation module (phase 2); `functions/api/comment.js` +
@@ -530,3 +532,28 @@ clunky and looks ugly. perhaps pills to show elements in common."* Shipped:
   VOTES_SPREADSHEET_ID, VOTES_KV. The workflow reuses
   VOTES_SYNC_CREDENTIALS + VOTES_SPREADSHEET_ID; COMMENTS_SHEET_TAB is
   optional (workflow defaults to "Comments").
+
+## 15. Comments follow-ups (2026-12-21, commit `22f9b49`)
+
+Martin's bug report + discovery asks after the first live comment:
+
+- **Done-state fix:** the "awaiting moderation" banner outlived the comment's
+  approval (dumb localStorage flag). `comments.js` now hashes the submitted
+  text (sha256, never the text itself) and matches it against published
+  comments on load: live → form hidden, no banner; pending → awaiting banner;
+  legacy timestamp values → neutral always-true message. Four scenarios
+  verified in-browser (test hashes via hashlib — identical to crypto.subtle).
+- **"Has comments" toolbar toggle** (`#chipHasComments`): same treatment as
+  the rating toggles (always-visible, `aria-pressed`, outside chips/badge);
+  `hasCommentsOnly` checked in `rowMatchesFilters`, reset by Clear-all.
+- **Comment badge** on cards AND list rows: `commentBadge()` in the shared
+  meta row — speech-bubble + count, aria-label "N comments" (singular
+  aware). Vision QA: monochrome glyph, consistent with the other pills.
+- **"Most commented" sort** (`#sortBy` option + `SORT_LABELS`): count desc,
+  ties alphabetical; `?sort=most-commented` seeds via the existing URL-param
+  path. Verified: 3 > 2 > 1 order + meta label.
+- `script.js` `loadCommentCounts()` fetches `data/comments.csv` alongside
+  vote-counts (non-fatal; header-only CSV = no badges anywhere).
+- Fixture comments.csv (village_builder ×3 / agent_decker ×2 /
+  quests_over_coffee ×1) reverted to header-only before commit. Smokes:
+  23/22/16. No CSS changes → no stylesheet bump.

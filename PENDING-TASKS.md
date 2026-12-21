@@ -1,6 +1,6 @@
 # PENDING TASKS — pnpfinder-lite
 
-_Last updated: 2026-12-21: game-detail plan fully shipped (hero / recommendations / comments — see `game-details-plan.md`); docs pass complete. Ratings tracker below remains the record for the ratings launch. Companion docs: `voting-plan.md`, `ui-update-plan.md`, `game-details-plan.md`, `AGENTS.md` (architecture)._
+_Last updated: 2026-12-21: game-detail plan fully shipped (hero / recommendations / comments + discovery follow-ups — see `game-details-plan.md`); docs pass complete. Ratings tracker below remains the record for the ratings launch. Companion docs: `voting-plan.md`, `ui-update-plan.md`, `game-details-plan.md`, `AGENTS.md` (architecture)._
 
 ---
 

@@ -43,7 +43,7 @@ Live site: [http://pnpfinder.com](http://pnpfinder.com)
 - Game detail page (`/game.html?id=<row-index>`)
 - Community ratings (1–5 stars, no account) + top-rated shelf on the home page
 - "You might also like" recommendations with reason tags + explore-by-facet links
-- Pre-moderated comments on game pages
+- Pre-moderated comments on game pages — with comment counts, a "Has comments" filter, and a "Most commented" sort
 
 ## Project Structure
 
