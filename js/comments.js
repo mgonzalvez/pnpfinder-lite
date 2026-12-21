@@ -47,10 +47,10 @@ async function init() {
   if (!gameKey) return;
 
   section.hidden = false;
-  await loadComments();
+  const published = await loadComments();
   wireForm();
   setupTurnstile();
-  restoreDoneState();
+  await restoreDoneState(published);
 }
 
 function waitForGame(timeoutMs = 15000) {
@@ -101,7 +101,7 @@ async function loadComments() {
     empty.className = "comments-empty";
     empty.textContent = "No comments yet.";
     listEl.appendChild(empty);
-    return;
+    return comments;
   }
 
   for (const c of comments) {
@@ -122,12 +122,42 @@ async function loadComments() {
     art.append(meta, text);
     listEl.appendChild(art);
   }
+  return comments;
 }
 
-/* ---------- "already commented on this browser" convenience ---------- */
-function restoreDoneState() {
-  if (!localStorage.getItem(COMMENT_PREFIX + gameKey)) return;
-  showDone("Your comment is awaiting moderation on this device.");
+/* ---------- done-state: live vs pending, detected by hash ----------
+   We store sha256 of the submitted text (never the text itself). On reload,
+   match it against the published comments: a match means the comment is LIVE
+   — hide the form and show no banner (the list above IS the confirmation);
+   no match means it's still awaiting moderation. Legacy values (pre-hash
+   timestamps) get a neutral, always-true message. Fixes the stale
+   "awaiting moderation" banner that outlived the comment's approval. */
+function normalizeCommentText(t){ return String(t || "").trim(); }
+async function sha256Hex(s){
+  try {
+    const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+    return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join("");
+  } catch { return null; }
+}
+
+async function restoreDoneState(published) {
+  const stored = localStorage.getItem(COMMENT_PREFIX + gameKey);
+  if (!stored) return;
+  const form = $("#commentForm");
+  if (/^[0-9a-f]{64}$/.test(stored)) {
+    let isLive = false;
+    for (const c of published || []) {
+      const h = await sha256Hex(normalizeCommentText(c["Comment"]));
+      if (h && h === stored) { isLive = true; break; }
+    }
+    if (isLive) {
+      if (form) form.hidden = true; // published — no banner needed
+      return;
+    }
+    showDone("Your comment is awaiting moderation on this device.");
+  } else {
+    showDone("You've commented on this game from this device.");
+  }
 }
 
 function showDone(message) {
@@ -219,7 +249,8 @@ function wireForm() {
       try { data = await res.json(); } catch { /* ignore */ }
 
       if (res.ok) {
-        localStorage.setItem(COMMENT_PREFIX + gameKey, String(Date.now()));
+        const h = await sha256Hex(normalizeCommentText(comment));
+        localStorage.setItem(COMMENT_PREFIX + gameKey, h || String(Date.now()));
         if (hasSiteKey && window.turnstile && widgetId != null) window.turnstile.reset(widgetId);
         captchaToken = "";
         showDone();
@@ -227,7 +258,8 @@ function wireForm() {
       }
 
       if (res.status === 409) {
-        localStorage.setItem(COMMENT_PREFIX + gameKey, String(Date.now()));
+        const h = await sha256Hex(normalizeCommentText(comment));
+        localStorage.setItem(COMMENT_PREFIX + gameKey, h || String(Date.now()));
         showDone(data.error || "You have already commented on this game from this email.");
         return;
       }

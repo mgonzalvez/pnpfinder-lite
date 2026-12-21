@@ -335,6 +335,12 @@ function buildFiltersUI(rows){
     currentPage = 1;
     applyFiltersNow();
   });
+  const commentsChip = document.getElementById("chipHasComments");
+  if (commentsChip) commentsChip.addEventListener("click", () => {
+    hasCommentsOnly = !hasCommentsOnly;
+    currentPage = 1;
+    applyFiltersNow();
+  });
 
   $$("#filtersPanel select").forEach(sel => sel.addEventListener("change", handleFilterChange));
 
@@ -367,6 +373,7 @@ function handleFilterChange(){ readFiltersFromUI(); currentPage=1; applyFiltersN
 function clearAllFilters(){
   $$("#filtersPanel select").forEach(s => { s.value = ""; });
   ratedOnly = false;
+  hasCommentsOnly = false;
   activeFilters = {};
   if (qEl) qEl.value = "";
   searchTerm = "";
@@ -428,8 +435,10 @@ function chipText(key, value){
 function syncQualityChips(){
   const ratingChip = document.getElementById("chipRatingMin");
   const ratedChip = document.getElementById("chipRatedOnly");
+  const commentsChip = document.getElementById("chipHasComments");
   if (ratingChip) ratingChip.setAttribute("aria-pressed", String(!isEmpty(activeFilters[RATING_FILTER_FIELD])));
   if (ratedChip) ratedChip.setAttribute("aria-pressed", String(ratedOnly));
+  if (commentsChip) commentsChip.setAttribute("aria-pressed", String(hasCommentsOnly));
 }
 
 function updateFiltersCount(){
@@ -482,12 +491,14 @@ function renderActiveChips(){
 const handleSearch = debounce(() => { searchTerm=qEl.value.trim(); currentPage=1; applyFiltersNow(); }, 220);
 
 let ratedOnly = URL_PARAMS.get("rated") === "1"; // "Rated games only" filter (checkbox in the filters panel; seedable via ?rated=1)
+let hasCommentsOnly = false; // "Has comments" toolbar toggle (game-details-plan.md §6)
 
 function rowMatchesFilters(row){
   if (ratedOnly) {
     const st = voteStatFor(row);
     if (!st) return false; // no votes yet -> hidden when the box is checked
   }
+  if (hasCommentsOnly && commentCountFor(row) === 0) return false;
   for (const [col,val] of Object.entries(activeFilters)){
     const cell=row[col];
     if (col===RATING_FILTER_FIELD){
@@ -541,6 +552,28 @@ async function loadVoteStats(){
 
 function voteStatFor(row){ return voteStats.get(gameKeyOf(row["Game Title"])) || null; }
 
+/* ---------- Comments (game-details-plan.md §6) ----------
+   Approved-comment counts per game key — powers the "Has comments" toggle,
+   the comment indicator on cards/list, and the "Most commented" sort. */
+let commentCounts = new Map(); // gameKey -> approved comment count
+
+async function loadCommentCounts(){
+  try {
+    const res = await fetch("/data/comments.csv", { cache: "no-cache" });
+    if (!res.ok) return;
+    const text = await res.text();
+    if (!text.trim() || typeof Papa === "undefined") return;
+    const parsed = Papa.parse(text, { header: true, skipEmptyLines: true });
+    for (const r of parsed.data){
+      const key = normalizeStr(r["Game Key"]);
+      if (!key) continue;
+      commentCounts.set(key, (commentCounts.get(key) || 0) + 1);
+    }
+  } catch { /* no comments yet — indicators simply absent */ }
+}
+
+function commentCountFor(row){ return commentCounts.get(gameKeyOf(row["Game Title"])) || 0; }
+
 function sortRows(rows){
   // Relevance = CSV order via _idx
   if (sortBy === "newest") {
@@ -576,6 +609,13 @@ function sortRows(rows){
       return byTitle(a,b);
     });
   }
+  if (sortBy === "most-commented") {
+    // Approved-comment count first; ties alphabetical (game-details-plan.md §6)
+    return rows.slice().sort((a,b) => {
+      const d = commentCountFor(b) - commentCountFor(a);
+      return d !== 0 ? d : byTitle(a,b);
+    });
+  }
   return rows.slice().sort((a,b) => (a._idx ?? 0) - (b._idx ?? 0));
 }
 
@@ -584,7 +624,8 @@ function sortRows(rows){
 /* Sort context for the results meta line (ui-update-plan.md §4.5) */
 const SORT_LABELS = {
   newest: "Newest", az: "A–Z",
-  "release-asc": "Release Year (oldest)", "top-rated": "Top rated"
+  "release-asc": "Release Year (oldest)", "top-rated": "Top rated",
+  "most-commented": "Most commented"
 };
 
 function renderPager(total, totalPages) {
@@ -665,6 +706,15 @@ function paginate(rows){
 }
 
 function badge(text){ const b=document.createElement("span"); b.className="badge"; b.textContent=text; return b; }
+function commentBadge(n){
+  const b = document.createElement("span");
+  b.className = "badge comment-badge";
+  b.textContent = "\u{1F4AC} " + n;
+  const label = n + " comment" + (n === 1 ? "" : "s");
+  b.setAttribute("aria-label", label);
+  b.title = label;
+  return b;
+}
 
 /* Full-width divider row for the top-rated view: rated block above, unrated
    (alphabetical) below. role=listitem keeps the role="list" section valid. */
@@ -849,6 +899,8 @@ function renderCards(rows){
     if (category) meta.appendChild(badge(category));
     if (players)  meta.appendChild(badge(formatPlayers(players)));
     if (playtime) meta.appendChild(badge(formatPlaytime(playtime)));
+    const cc = commentCountFor(r);
+    if (cc) meta.appendChild(commentBadge(cc));
     const ratingEl = ratingDisplayEl(voteStatFor(r) || { votes: 0, avg: 0 });
 
     const links = document.createElement("div"); links.className = "links";
@@ -959,8 +1011,9 @@ function setView(mode){
     });
   }
 
-  // Load rating aggregates (non-fatal; badges/sort degrade gracefully)
+  // Load rating + comment aggregates (non-fatal; badges/sort degrade gracefully)
   await loadVoteStats();
+  await loadCommentCounts();
 
   // Load CSV
   const csvText = await fetch(CSV_URL).then(r=>r.text());
