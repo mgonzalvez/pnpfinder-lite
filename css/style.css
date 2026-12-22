@@ -593,6 +593,7 @@ button:active, .btn:active { transform: scale(0.98); }
 /* ===== Pager ===== */
 .pager {
   display: flex;
+  flex-wrap: wrap; /* spotlight's titled page-btns overflow narrow screens otherwise */
   align-items: center;
   gap: .5rem;
   justify-content: center;
@@ -669,7 +670,12 @@ button:active, .btn:active { transform: scale(0.98); }
 .byline { color: var(--muted); margin-bottom: .25rem; }
 .detail-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .45rem; }
 
-.detail-sections { display: grid; gap: 1rem; }
+/* minmax(0,1fr) caps the implicit column at the container width: without it,
+   the track sizes to the largest item's min-content, and the related-games
+   scroll row (~6 cards wide) stretches the WHOLE page horizontally instead of
+   scrolling inside its card (2026-12-21 responsive audit: page was 1169px on
+   a 390px phone). Same trap class as the hero's bare 1fr below. */
+.detail-sections { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .detail-section {
   background: var(--surface-solid);
   border: 1px solid var(--panel-border);
@@ -685,6 +691,9 @@ button:active, .btn:active { transform: scale(0.98); }
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .5rem 1rem;
+}
+@media (max-width: 480px) {
+  .facts.two-col { grid-template-columns: 1fr; }
 }
 .facts dt { color: var(--muted); font-size: .9rem; }
 .facts dd { margin: 0; color: var(--text-secondary); }
@@ -1277,8 +1286,9 @@ html[data-theme="dark"] .fact-chip-free {
 .related-row { display: flex; gap: .65rem; overflow-x: auto; padding-bottom: .35rem; }
 
 @media (max-width: 820px) {
-  .detail-hero { grid-template-columns: 1fr; gap: 1.1rem; }
-  .detail-poster { max-width: 440px; }
+  .detail-hero { grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+  /* min() keeps the poster inside the viewport at any phone width */
+  .detail-poster { max-width: min(440px, 100%); }
 }
 
 /* ===== Related games: reason pills + explore chips (game-details-plan.md §5.5) =====
