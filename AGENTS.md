@@ -17,12 +17,12 @@ Vanilla HTML/CSS/JS. No build step. (`pnpfinder.gonzhome.us` is dead — stale r
 
 | File | Role |
 |---|---|
-| `index.html`, `game.html`, `spotlight.html`, `tutorials.html`, `resources.html`, `crowdfunding.html`, `submit.html` | Pages |
+| `index.html`, `game.html`, `find.html`, `spotlight.html`, `tutorials.html`, `resources.html`, `crowdfunding.html`, `submit.html` | Pages |
 | `data/` | CSV/JSON game records — source of truth for listings |
 | `js/`, `css/`, `img/` | App code, styling, artwork |
 | `functions/` | Cloudflare Functions (vote/comment/submit/echo/ping) |
-| `tests/` | `vote-smoke.mjs` / `comments-smoke.mjs` / `related-smoke.mjs` (dependency-free) + `dev-server.mjs` (local site+API E2E) |
-| `voting-plan.md`, `ui-update-plan.md`, `game-details-plan.md`, `PENDING-TASKS.md` | ratings design doc + UI-update design record + game-detail plan (phases 1–3, shipped) + live task tracker |
+| `tests/` | dependency-free smokes: `vote` (22) / `comments` (23) / `related` (16) / `gamedata` (52) / `find` (51) / `generator` (31) + `dev-server.mjs` (local site+API E2E) |
+| `voting-plan.md`, `ui-update-plan.md`, `game-details-plan.md`, `game-sharing-plan.md`, `game-finder-plan.md`, `PENDING-TASKS.md` | design records: ratings · UI update · game-detail phases 1–3 · pretty URLs · game finder + filters · live task tracker |
 | `.nojekyll` | Required so GitHub Pages doesn't strip underscore paths |
 
 ## Critical rules
@@ -161,6 +161,71 @@ pnpfinder.com.
   `?mode=` seed the filter selects (`seedFacetsFromUrl` in `js/script.js`) —
   the same session-only, shareable pattern as `?sort`/`?rated`.
 - **Comments:** see the Comments system section above.
+
+## Game finder (concierge) 2026-12-21/22 — /find.html
+
+Six-question wizard (`find.html` + `js/find.js`): players, time, complexity,
+theme (multi), mechanism (multi), cost. Hard constraints eliminate; soft answers
+rank (complexity adjacency, theme/mechanism recall, solo-mode bonus, bounded
+quality tie-break). Top 12 as `.tr-card`s with reason chips naming what matched;
+hard sets < 3 relax to closest-soft matches with a plain note. Shareable `?q=`
+deep links restore answers + results. Entry points: home feature banner (icon
+badge + NEW pill), `Find` nav pill on every page, footer link. Pure scoring
+functions exported for `tests/find-smoke.mjs` (51 checks).
+
+- **Shared parsers — `js/gamedata.js`:** the one place that understands the real
+  value shapes ("1-4", "2+", "1-100", "up to 60 minutes", "120+ minutes",
+  "up to 900 minutes"). It also powers the index filters: **player options are
+  clean counts (1…8+) with containment semantics**; **playtime options are
+  cumulative buckets with fits-within semantics** (game-finder-plan.md D-F1/D-F2).
+  Before it, "up to 60 min" substring-matched and returned 134 games instead of
+  684. `COMPLEXITY_ORDER` lives here too (related.js imports it).
+- **Data facts (Martin-confirmed — do NOT "fix"):** "up to 900 minutes" = genuine
+  15-hour epics (they land in the 120+ bucket); "1-100" players = genuine
+  roll-&-write any-player value (matches every count option, correctly).
+- **Test convention:** `tests/gamedata-smoke.mjs` (52 checks) does NOT pin exact
+  result counts — the 30-min sheet sync drifts the catalog (775→776 rows rotted
+  the pins on 2026-12-21). It asserts module↔reference-implementation agreement
+  on every live row instead; static fixtures pin the semantics absolutely.
+
+## Pretty game URLs (generated pages) 2026-12-21
+
+`scripts/generate-game-pages.mjs` (zero-dep, byte-deterministic) renders
+`game/<slug>/index.html` for every row (776 pages): baked `<title>`, canonical,
+og:title/og:image, twitter card, `data-game-slug`. Plus `sitemap.xml`,
+`robots.txt`, `.nojekyll`. The slug algorithm is shared with the browser
+(`js/slug.js`) so cards, related rows, and the finder all emit `/game/<slug>/`;
+`?id=` still works everywhere (back-compat). Collisions get deterministic
+`-2`/`-3` suffixes — current duplicates: the-promise×2, fablepath×2 (sheet
+dedupe candidates, Martin). A **generate job in `sync-games.yml`** regenerates
+the tree after every data sync; the diff gate keeps quiet-data quiet.
+**Regenerate after template/nav/version changes**
+(`node scripts/generate-game-pages.mjs`) and commit the tree. Social previews
+verified on-device (iMessage, Martin 2026-12-21) — raw cover as og:image is
+good; branded 1200×630 cards (plan Phase B) not needed.
+
+## Responsive layout 2026-12-21/22 — phone/tablet/desktop pass
+
+Site-wide audit + fixes after Martin flagged phone rendering ("requires zooming
+out"):
+
+- **The big one:** `.detail-sections` was a bare `display: grid` — its implicit
+  column sized to the related-games scroll row's min-content (~6 cards ≈ 1169px),
+  stretching the ENTIRE game page horizontally on a 390px phone instead of
+  letting the row scroll. Fixed with `grid-template-columns: minmax(0, 1fr)`
+  (same trap class hardened in the hero MQ). Lesson: bare `1fr`/auto tracks +
+  wide scroll children = page-wide overflow; cap the track.
+- **Hero breakpoints:** ≥901px two-col (400px poster) · 641–900px two-col
+  (300px poster — tablet side-by-side) · ≤640px stacked (poster
+  `max-width: min(440px, 100%)`).
+- **Nav/header (phones):** pills stay content-width (Tools dropdown expands to a
+  full row only while open); <640px hides the tagline + tightens padding;
+  `.pager` wraps (spotlight's titled page-btns); `.facts.two-col` collapses
+  <480px.
+- **Verification:** same-origin iframe probe (iframe width = device width; media
+  queries evaluate against the iframe box) + headless-Chromium `--dump-dom` /
+  `--screenshot` runs — daemon-free and reproducible. All pages verified CLEAN
+  (scrollWidth == viewport, zero overflowers) at 390/640/768/900/1440.
 
 ## UI update 2026-12-20 — shelf, toolbar, ratings promotion
 

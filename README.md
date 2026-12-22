@@ -10,6 +10,7 @@ Live site: [http://pnpfinder.com](http://pnpfinder.com)
   - `Games` (`/`)
   - `Tutorials` (`/tutorials.html`)
   - `Spotlight` (`/spotlight.html`)
+  - `Find` (`/find.html`) — the game-finder concierge
   - `Submit` (`/submit.html`)
 - `Resources` on PnPFinder is deprecated.
   - `/resources.html` now redirects to [https://pnptools.gonzhome.us](https://pnptools.gonzhome.us).
@@ -40,10 +41,11 @@ Live site: [http://pnpfinder.com](http://pnpfinder.com)
 - Search with inline clear behavior
 - Card/list view toggle
 - Filtering + sorting + pagination
-- Game detail page (`/game.html?id=<row-index>`)
+- Game detail page — pretty URL `/game/<slug>/` (legacy `?id=` still works), with Open Graph / Twitter link previews
 - Community ratings (1–5 stars, no account) + top-rated shelf on the home page
 - "You might also like" recommendations with reason tags + explore-by-facet links
 - Pre-moderated comments on game pages — with comment counts, a "Has comments" filter, and a "Most commented" sort
+- Game Finder concierge (`/find.html`) — six-question wizard (players, time, complexity, theme, mechanism, cost) producing ranked, reason-tagged recommendations, with shareable `?q=` result links
 
 ## Project Structure
 
@@ -51,6 +53,7 @@ Live site: [http://pnpfinder.com](http://pnpfinder.com)
 /
 ├── index.html                # Games directory
 ├── game.html                 # Game detail page
+├── find.html                 # Game finder (concierge wizard)
 ├── tutorials.html            # Tutorials directory
 ├── spotlight.html            # Spotlight content
 ├── crowdfunding.html         # Legacy page (no longer primary nav destination)
@@ -68,9 +71,17 @@ Live site: [http://pnpfinder.com](http://pnpfinder.com)
 │   ├── vote.js               # Rating panel logic
 │   ├── comments.js           # Comments section logic
 │   ├── related.js            # "You might also like" similarity + rendering
+│   ├── find.js               # Game finder wizard + scoring
+│   ├── gamedata.js           # Shared player/playtime/complexity parsers (shared)
+│   ├── slug.js               # URL slug algorithm (shared with the generator)
 │   ├── gamekey.js            # Game key normalization (shared)
 │   ├── rating-display.js     # Star-rating display component (shared)
 │   └── submit.js             # Submit page logic
+├── game/                     # Generated pretty-URL pages (never edit by hand)
+├── scripts/
+│   └── generate-game-pages.mjs  # Pretty-page generator (byte-deterministic)
+├── sitemap.xml               # Generated
+├── robots.txt                # Generated
 └── data/
     ├── games.csv
     ├── tutorials.csv
@@ -127,6 +138,12 @@ python3 -m http.server 8080
 ```
 
 Then open [http://localhost:8080](http://localhost:8080).
+
+For local testing with mocked rating/comment APIs (no Cloudflare needed):
+
+```bash
+node tests/dev-server.mjs 8125
+```
 
 ## Change Safety Rule
 

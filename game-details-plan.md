@@ -6,6 +6,10 @@ pnpfinder.com** (2026-12-21) — phase 1 `5549047`, phase 2 `02c1e91` +
 function probe (400 on empty body), and workflow registration all verified ·
 **Comments follow-ups LIVE** (`22f9b49`): done-state fix + Has-comments
 toggle, badge, Most-commented sort (§15)
+**Responsive update 2026-12-22** (`2bc5e69` + `be194f4`): hero now two-col
+641–900px (300px poster) / stacked <640 (was: stacked <820); `.detail-sections`
+minmax cap fixed a page-wide horizontal overflow (the related-games row was
+stretching the whole page on phones — the "requires zooming out" bug)
 **Date:** 2026-12-21
 **Scope:** `game.html` + `js/details.js` + `css/style.css` (phase 1); client-side
 recommendation module (phase 2); `functions/api/comment.js` +

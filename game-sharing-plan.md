@@ -4,9 +4,13 @@
 **Ask (Martin):** game detail pages should have proper URLs and show thumbnail +
 game details when the link is pasted into messaging apps — "first class
 citizens and not just a url with a title."
-**Status:** DECISIONS LOCKED (all recs, 2026-12-21) · **Phase A built +
-verified** — commits `" + sha1 + "` (code) + `" + sha2 + "` (generated tree),
-push pending · Phases B/C not started
+**Status:** DECISIONS LOCKED (all recs, 2026-12-21) · **Phase A LIVE +
+verified** — commits `ae53e60` (code) + `cf8c4dc` (generated tree) +
+`4d6dcaa` (docs), pushed `4dce733`; live checks: pretty 200 / collision 200 /
+unknown 404 / OG tags / sitemap 200 · **on-device preview verified** (iMessage,
+Martin 2026-12-21: "preview looks good on phone") — raw cover as og:image is
+good, so **Phase B (branded 1200×630 cards) is NOT needed** · Phase C not
+started
 **Companion docs:** `game-details-plan.md` (detail-page design record),
 `AGENTS.md` (stack + data pipeline), `PENDING-TASKS.md` (row-index link caveat
 this plan largely resolves).

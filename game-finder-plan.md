@@ -1,7 +1,9 @@
 # Game Finder — filter fixes + interactive recommendation concierge
 
 Status: Phase 0+1 BUILT (filters, 2026-12-21) + Phase 2 BUILT (concierge,
-2026-12-21); Phase 3 = Martin's device sign-off. Verification notes:
+2026-12-21); Phase 3 sign-off: phone pass DONE 2026-12-22 ("looks good on
+phone"). Post-launch polish LIVE: voice pass (`badd9e6`) + feature-banner
+prominence (`cf88969`), 2026-12-22. Verification notes:
 finder E2E via headless iframe wrapper (wizard flow, deep links, skip-all,
 entry points all pass); overflow sweep CLEAN at 390/640/768/900/1440 on
 wizard + results views; find-smoke 51/51, gamedata-smoke 52/52 (pins
