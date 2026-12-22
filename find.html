@@ -9,12 +9,12 @@
 <link rel="icon" type="image/x-icon" href="/img/favicon/favicon.ico" />
   <meta name="color-scheme" content="dark light" />
   <meta name="theme-color" content="#090b10" id="themeColorMeta" />
-  <meta name="description" content="Answer six quick questions and PnPFinder matches you with print-and-play games that fit your table — players, time, vibe, and play style. No account, no email." />
+  <meta name="description" content="Answer six questions about players, time, complexity, theme, mechanism, and price — get print-and-play game recommendations that match. No account, no email." />
   <!-- OG:START -->
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="PnPFinder" />
   <meta property="og:title" content="Find your next game — PnPFinder" />
-  <meta property="og:description" content="Six quick questions. A tailored list of print-and-play games that fit your table. No account, no email." />
+  <meta property="og:description" content="Answer six questions about players, time, complexity, theme, mechanism, and price — get print-and-play game recommendations that match. No account, no email." />
   <meta property="og:url" content="https://pnpfinder.com/find.html" />
   <meta property="og:locale" content="en_US" />
   <meta name="twitter:card" content="summary" />
@@ -76,12 +76,11 @@
     <!-- Wizard view (D-F3: one question per screen, Back + Skip everywhere) -->
     <section id="wizardView" class="find-wizard" aria-labelledby="findHeading">
       <h1 id="findHeading" class="find-heading">Find your next game</h1>
-      <p class="find-intro">Six quick questions about your table — players, time, vibe, and play style. No account, no email; the list builds as you answer.</p>
+      <p class="find-intro">Six questions about players, time, complexity, theme, mechanism, and price. No account, no email.</p>
       <div class="find-progress" id="findProgress" aria-live="polite">Question 1 of 6</div>
       <div class="find-bar" aria-hidden="true"><div class="find-bar-fill" id="findBarFill"></div></div>
       <div class="find-card">
         <h2 id="quizQuestion" tabindex="-1">Who's playing?</h2>
-        <p id="quizHint" class="find-hint"></p>
         <div id="quizOptions" class="find-options" role="group" aria-labelledby="quizQuestion"></div>
         <div class="find-nav">
           <button type="button" id="quizBack" class="btn secondary" hidden>Back</button>

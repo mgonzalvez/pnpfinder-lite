@@ -1,6 +1,6 @@
 /* PnPFinder — interactive game finder ("concierge"; game-finder-plan.md Phase 2).
    Six-question wizard (D-F3/D-F4): hard constraints (players, time, cost)
-   eliminate, soft answers (brainy, vibe/theme, play style/mechanism) rank,
+   eliminate, soft answers (complexity, theme, mechanism) rank,
    community quality breaks ties (never a gate). Results reuse the
    related-games card language with reason chips naming what matched.
    Pure functions (hardMatches, softScore, findGames, reasonChips, encodeQ,
@@ -33,8 +33,7 @@ const MECH_OPTIONS = [
 const MECH_FAMILY = { "Roll & Write": ["roll & write", "flip & write"] };
 
 export const QUESTIONS = [
-  { id: "players", kind: "single", title: "Who's playing?",
-    hint: "Solo night, a two-player duel, or the whole table?",
+  { id: "players", kind: "single", title: "How many players?",
     options: [
       { value: "solo", label: "Solo" },
       { value: "2", label: "2 players" },
@@ -42,28 +41,23 @@ export const QUESTIONS = [
       { value: "5+", label: "5 or more" },
     ] },
   { id: "time", kind: "single", title: "How much time?",
-    hint: "An evening, a lunch break, or a whole weekend?",
     options: [
       { value: "30", label: "Up to 30 min" },
       { value: "60", label: "Up to 60 min" },
       { value: "90", label: "Up to 90 min" },
       { value: "120+", label: "120+ min — epic" },
     ] },
-  { id: "brainy", kind: "single", title: "How brainy?",
-    hint: "Light means low upkeep, not low quality.",
+  { id: "brainy", kind: "single", title: "What game complexity?",
     options: [
       { value: "light", label: "Light" },
       { value: "medium", label: "Medium" },
       { value: "heavy", label: "Heavy" },
     ] },
-  { id: "themes", kind: "multi", title: "What's the vibe?",
-    hint: "Pick any that appeal — or skip.",
+  { id: "themes", kind: "multi", title: "What game theme?",
     options: THEME_OPTIONS.map(v => ({ value: v, label: v })) },
-  { id: "mechanisms", kind: "multi", title: "What kind of play?",
-    hint: "How the game feels at the table.",
+  { id: "mechanisms", kind: "multi", title: "What game mechanism?",
     options: MECH_OPTIONS.map(v => ({ value: v, label: v })) },
   { id: "cost", kind: "single", title: "Free or paid?",
-    hint: "Most of the library is free; name-your-price counts as free.",
     options: [
       { value: "free", label: "Free" },
       { value: "any", label: "Free or paid" },
@@ -259,7 +253,6 @@ function renderQuestion() {
   $("findProgress").textContent = `Question ${currentQ + 1} of ${total}`;
   $("findBarFill").style.width = `${Math.round(((currentQ + 1) / total) * 100)}%`;
   $("quizQuestion").textContent = q.title;
-  $("quizHint").textContent = q.hint || "";
   $("quizBack").hidden = currentQ === 0;
   $("quizNext").hidden = q.kind !== "multi";
   $("quizSkip").textContent = currentQ === total - 1 ? "See matches" : "Skip";
