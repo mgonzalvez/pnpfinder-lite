@@ -298,14 +298,21 @@ textarea:focus-visible {
 }
 
 @media (max-width: 640px) {
-  .top-nav .nav-dropdown { width: 100%; }
-  .top-nav .nav-dropdown > summary { width: 100%; }
+  /* Nav pills stay content-width so wrapped rows stay tidy clusters; the
+     Tools dropdown expands to a full row only while open, menu below it
+     (R2: the always-full-width trigger made the wrapped nav look broken). */
+  .top-nav .nav-dropdown[open] { width: 100%; }
   .top-nav .nav-dropdown-menu {
     position: static;
     width: 100%;
     margin-top: .35rem;
     min-width: 0;
   }
+  /* Header trim: tagline + loose padding eat too much scroll on phones */
+  .brand .tagline { display: none; }
+  .site-header { padding: .85rem 0 .65rem; }
+  .top-nav { margin-top: .45rem; }
+  .brand h1 { font-size: 1.3rem; }
 }
 
 /* Search field */
@@ -1189,7 +1196,8 @@ html[data-theme="dark"]  { --star: #f2c14e; }
 
 /* ===== Game detail hero — Phase 1 (game-details-plan.md §4) =====
    Poster + identity two-column; at-a-glance fact chips; hero rating display.
-   Stacks under 820px. Detail-section cards below are unchanged. */
+   Two-column down to 900px (slimmer 300px poster column on tablets),
+   stacked under 640px. Detail-section cards below are unchanged. */
 .detail-hero {
   display: grid;
   grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
@@ -1285,9 +1293,14 @@ html[data-theme="dark"] .fact-chip-free {
 #longDesc p:last-child { margin-bottom: 0; }
 .related-row { display: flex; gap: .65rem; overflow-x: auto; padding-bottom: .35rem; }
 
-@media (max-width: 820px) {
+/* Tablet (≤900): side-by-side with a slimmer poster column — the old ≤820
+   stack left dead space beside the poster at tablet widths (R2 audit). */
+@media (max-width: 900px) {
+  .detail-hero { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 1.2rem; }
+}
+/* Phone (≤640): stacked. min() keeps the poster inside the viewport. */
+@media (max-width: 640px) {
   .detail-hero { grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
-  /* min() keeps the poster inside the viewport at any phone width */
   .detail-poster { max-width: min(440px, 100%); }
 }
 
