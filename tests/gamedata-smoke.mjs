@@ -1,0 +1,123 @@
+/* gamedata-smoke — shared parser/matcher tests (game-finder-plan.md §2/§3).
+   Run: node tests/gamedata-smoke.mjs  (from repo root)
+   Covers: every real value shape in games.csv (incl. the genuine oddities —
+   "1-100" roll-&-write any-players, "up to 900 minutes" epics, bare
+   "up to 70"), matcher semantics, labels, and EXACT result counts against
+   the live data/games.csv (expected values verified by python 2026-12-21,
+   game-finder-plan.md §0.4). */
+
+import { readFileSync } from "node:fs";
+import {
+  parsePlayers, playersMatchOption, playerLabel, PLAYER_OPTIONS,
+  parsePlaytime, playtimeFits, playtimeLabel, PLAYTIME_BUCKETS,
+  COMPLEXITY_ORDER,
+} from "../js/gamedata.js";
+
+let passed = 0, failed = 0;
+function check(name, cond) {
+  if (cond) { passed++; }
+  else { failed++; console.error("FAIL:", name); }
+}
+const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/* ---------- parsePlayers ---------- */
+check("players '1'", eq(parsePlayers("1"), [1, 1]));
+check("players '2'", eq(parsePlayers("2"), [2, 2]));
+check("players '1-2'", eq(parsePlayers("1-2"), [1, 2]));
+check("players '1-4'", eq(parsePlayers("1-4"), [1, 4]));
+check("players en-dash", eq(parsePlayers("2–5"), [2, 5]));
+check("players '2+' open", eq(parsePlayers("2+"), [2, Infinity]));
+check("players '3+' open", eq(parsePlayers("3+"), [3, Infinity]));
+check("players '1-100' = any (genuine roll-&-write)", eq(parsePlayers("1-100"), [1, Infinity]));
+check("players '1-10'", eq(parsePlayers("1-10"), [1, 10]));
+check("players empty -> null", parsePlayers("") === null);
+check("players garbage -> null", parsePlayers("many") === null);
+
+/* ---------- playersMatchOption (containment semantics) ---------- */
+check("opt 2 in '1-2'", playersMatchOption("1-2", "2") === true);
+check("opt 2 in '2+'", playersMatchOption("2+", "2") === true);
+check("opt 2 in '1-100'", playersMatchOption("1-100", "2") === true);
+check("opt 2 in '1-5'", playersMatchOption("1-5", "2") === true);
+check("opt 2 not in '3+'", playersMatchOption("3+", "2") === false);
+check("opt 2 not in '1'", playersMatchOption("1", "2") === false);
+check("opt 1 in '1-100'", playersMatchOption("1-100", "1") === true);
+check("opt 8+ in '1-10'", playersMatchOption("1-10", "8+") === true);
+check("opt 8+ in '2+'", playersMatchOption("2+", "8+") === true);
+check("opt 8+ in '1-100'", playersMatchOption("1-100", "8+") === true);
+check("opt 8+ in '8'", playersMatchOption("8", "8+") === true);
+check("opt 8+ not in '1-5'", playersMatchOption("1-5", "8+") === false);
+check("empty option matches all", playersMatchOption("1-4", "") === true);
+
+/* ---------- parsePlaytime ---------- */
+check("time 'up to 20 minutes'", eq(parsePlaytime("up to 20 minutes"), { min: null, max: 20 }));
+check("time 'up to 70' (no suffix)", eq(parsePlaytime("up to 70"), { min: null, max: 70 }));
+check("time '120+ minutes'", eq(parsePlaytime("120+ minutes"), { min: 120, max: null }));
+check("time 'up to 900 minutes' (genuine epic)", eq(parsePlaytime("up to 900 minutes"), { min: null, max: 900 }));
+check("time '30-45 minutes'", eq(parsePlaytime("30-45 minutes"), { min: 30, max: 45 }));
+check("time empty -> null", parsePlaytime("") === null);
+check("time garbage -> null", parsePlaytime("soon") === null);
+
+/* ---------- playtimeFits (cumulative buckets) ---------- */
+check("20 fits up-to-30", playtimeFits("up to 20 minutes", "up to 30 minutes") === true);
+check("60 does NOT fit up-to-30", playtimeFits("up to 60 minutes", "up to 30 minutes") === false);
+check("10 fits up-to-90", playtimeFits("up to 10 minutes", "up to 90 minutes") === true);
+check("70 (bare) fits up-to-90", playtimeFits("up to 70", "up to 90 minutes") === true);
+check("70 (bare) NOT in up-to-60", playtimeFits("up to 70", "up to 60 minutes") === false);
+check("120+ in 120+ bucket", playtimeFits("120+ minutes", "120+ minutes") === true);
+check("120+ NOT in up-to-120", playtimeFits("120+ minutes", "up to 120 minutes") === false);
+check("900 epic in 120+ bucket", playtimeFits("up to 900 minutes", "120+ minutes") === true);
+check("900 epic NOT in up-to-120", playtimeFits("up to 900 minutes", "up to 120 minutes") === false);
+check("empty value matches no bucket", playtimeFits("", "up to 60 minutes") === false);
+check("empty bucket = no filter", playtimeFits("up to 60 minutes", "") === true);
+
+/* ---------- labels ---------- */
+check("playerLabel 1", playerLabel("1") === "1 player");
+check("playerLabel 2", playerLabel("2") === "2 players");
+check("playerLabel 8+", playerLabel("8+") === "8+ players");
+check("playtimeLabel", playtimeLabel("up to 60 minutes") === "up to 60 min");
+check("option counts", PLAYER_OPTIONS.length === 8 && PLAYTIME_BUCKETS.length === 8);
+check("complexity order intact", COMPLEXITY_ORDER["LIGHT-MEDIUM"] === 1 && COMPLEXITY_ORDER["HEAVY"] === 4);
+
+/* ---------- exact counts against live data/games.csv (§0.4) ---------- */
+function parseCsv(text) {
+  const rows = [];
+  let row = [], field = "", inQ = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQ) {
+      if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else inQ = false; }
+      else field += c;
+    } else {
+      if (c === '"') inQ = true;
+      else if (c === ",") { row.push(field); field = ""; }
+      else if (c === "\n") { row.push(field); rows.push(row); row = []; field = ""; }
+      else if (c !== "\r") field += c;
+    }
+  }
+  if (field !== "" || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+
+const csv = parseCsv(readFileSync(new URL("../data/games.csv", import.meta.url), "utf8"));
+const head = csv[0];
+const idx = (name) => head.indexOf(name);
+const iPlayers = idx("Number of Players");
+const iTime = idx("Playtime");
+check("csv columns found", iPlayers > 0 && iTime > 0);
+const rows = csv.slice(1).filter((r) => r.length > iPlayers);
+check("csv row count ~775", rows.length >= 770 && rows.length <= 780);
+
+const countPlayers = (opt) => rows.filter((r) => playersMatchOption(r[iPlayers], opt)).length;
+const countTime = (bucket) => rows.filter((r) => playtimeFits(r[iTime], bucket)).length;
+
+check("contains 1 player = 586", countPlayers("1") === 586);
+check("contains 2 players = 462", countPlayers("2") === 462);
+check("contains 3 players = 349", countPlayers("3") === 349);
+check("contains 4 players = 342", countPlayers("4") === 342);
+check("up to 30 min = 474", countTime("up to 30 minutes") === 474);
+check("up to 60 min = 684 (was 134 before the fix)", countTime("up to 60 minutes") === 684);
+check("up to 90 min = 731", countTime("up to 90 minutes") === 731);
+check("120+ min = 18 (16 games + 2 genuine epics)", countTime("120+ minutes") === 18);
+
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

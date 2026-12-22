@@ -3,6 +3,10 @@
 import { gameKeyOf } from "./gamekey.js";
 import { idxToSlugMap } from "./slug.js";
 import { ratingDisplayEl } from "./rating-display.js";
+import {
+  PLAYER_OPTIONS, playerLabel, playersMatchOption,
+  PLAYTIME_BUCKETS, playtimeLabel, playtimeFits,
+} from "./gamedata.js";
 
 const CSV_URL = "/data/games.csv";
 const PAGE_SIZE = 24; // 24 = clean 8x3 grid at 3 columns
@@ -279,7 +283,7 @@ function collectUniqueOptions(rows, column){
   return arr.sort((a,b)=>a.localeCompare(b, undefined, {numeric:true, sensitivity:"base"}));
 }
 
-function createSelect(column, options){
+function createSelect(column, options, labelFn){
   const id = column.replace(/\s+/g, "_");
   const wrap=document.createElement("div"); wrap.className="select";
   const label=document.createElement("label"); label.setAttribute("for", id); label.textContent=column;
@@ -287,7 +291,7 @@ function createSelect(column, options){
   const any=document.createElement("option"); any.value=""; any.textContent="Any"; select.appendChild(any);
 
   if (column===FREEPAID_FIELD){ ["Free","Paid"].forEach(v=>{ const o=document.createElement("option"); o.value=v; o.textContent=v; select.appendChild(o); }); }
-  else { for (const v of options){ const o=document.createElement("option"); o.value=v; o.textContent=v; select.appendChild(o); } }
+  else { for (const v of options){ const o=document.createElement("option"); o.value=v; o.textContent=labelFn ? labelFn(v) : v; select.appendChild(o); } }
 
   wrap.append(label, select);
   return wrap;
@@ -317,6 +321,17 @@ function buildFiltersUI(rows){
     if (URL_FIELDS.has(col)) continue;
     const hostId = FILTER_GROUP_HOSTS[col];
     if (!hostId) console.warn("pnpfinder: no filter group for column:", col);
+    // D-F1/D-F2 (game-finder-plan.md): players and playtime get curated
+    // options — raw range values ("1-4", "2+", "1-100"...) overlap and
+    // misled users; "up to N minutes" strings never parsed as ranges.
+    if (col === "Number of Players") {
+      hosts[hostId || "groupCraft"].appendChild(createSelect(col, PLAYER_OPTIONS, playerLabel));
+      continue;
+    }
+    if (col === "Playtime") {
+      hosts[hostId || "groupCraft"].appendChild(createSelect(col, PLAYTIME_BUCKETS, playtimeLabel));
+      continue;
+    }
     const opts = collectUniqueOptions(rows, col);
     hosts[hostId || "groupCraft"].appendChild(createSelect(col, opts));
   }
@@ -429,7 +444,7 @@ function activeFilterEntries(){
 
 function chipText(key, value){
   const label = CHIP_LABELS[key] || key;
-  const v = key === "Playtime" ? formatPlaytime(value) : value;
+  const v = key === "Playtime" ? formatPlaytime(value) : key === "Number of Players" ? formatPlayers(value) : value;
   return `${label}: ${v}`;
 }
 
@@ -512,6 +527,10 @@ function rowMatchesFilters(row){
     if (col===FREEPAID_FIELD){ if (!freePaidMatch(cell,val)) return false; continue; }
     if (MULTIVALUE_FIELDS.has(col)){ if (!multivalueContains(cell,val)) return false; continue; }
     if (NUMERIC_FIELDS.has(col)){ if (!numberEquals(cell,val)) return false; continue; }
+    // D-F1/D-F2: curated matchers — player-count containment + cumulative
+    // playtime buckets (js/gamedata.js), not raw-value range overlap.
+    if (col === "Number of Players"){ if (!playersMatchOption(cell,val)) return false; continue; }
+    if (col === "Playtime"){ if (!playtimeFits(cell,val)) return false; continue; }
     if (RANGEISH_FIELDS.has(col)){ if (!rangeMatches(cell,val)) return false; continue; }
     if (!exactOrContains(cell,val)) return false;
   }

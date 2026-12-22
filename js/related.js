@@ -25,11 +25,9 @@ const MIN_RESULTS = 3;
 const W_FACET = 0.5;
 const W_NUMERIC = 0.3;
 const W_LISTS = 0.35;
-const BOOST_MAX = 0.08;
+import { COMPLEXITY_ORDER } from "./gamedata.js";
 
-const COMPLEXITY_ORDER = {
-  "LIGHT": 0, "LIGHT-MEDIUM": 1, "MEDIUM": 2, "MEDIUM-HEAVY": 3, "HEAVY": 4,
-};
+const BOOST_MAX = 0.08;
 
 const FACET_FIELDS = ["Theme", "Main Mechanism", "Secondary Mechanism", "Game Category", "Gameplay Mode"];
 
