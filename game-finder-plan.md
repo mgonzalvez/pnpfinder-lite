@@ -1,6 +1,13 @@
 # Game Finder — filter fixes + interactive recommendation concierge
 
-Status: PROPOSED — 2026-12-21. Two related features, one shared foundation:
+Status: Phase 0+1 BUILT (filters, 2026-12-21) + Phase 2 BUILT (concierge,
+2026-12-21); Phase 3 = Martin's device sign-off. Verification notes:
+finder E2E via headless iframe wrapper (wizard flow, deep links, skip-all,
+entry points all pass); overflow sweep CLEAN at 390/640/768/900/1440 on
+wizard + results views; find-smoke 51/51, gamedata-smoke 52/52 (pins
+replaced by reference-agreement after the 775->776 sync drift); relax note
+is unit-covered — the live catalog is too rich to trigger it naturally
+(smallest 2-constraint combo = 7 games). Two related features, one shared foundation:
 (1) fix the player-count and playtime filters so picking an option returns
 games that actually fit it, and (2) an interactive "concierge" that asks a
 short series of questions and recommends games that fit the answers.

@@ -78,7 +78,13 @@ check("playtimeLabel", playtimeLabel("up to 60 minutes") === "up to 60 min");
 check("option counts", PLAYER_OPTIONS.length === 8 && PLAYTIME_BUCKETS.length === 8);
 check("complexity order intact", COMPLEXITY_ORDER["LIGHT-MEDIUM"] === 1 && COMPLEXITY_ORDER["HEAVY"] === 4);
 
-/* ---------- exact counts against live data/games.csv (§0.4) ---------- */
+/* ---------- live-data agreement (self-maintaining) ----------
+   The catalog drifts with the 30-min sheet sync, so exact count pins rot
+   (they did: 775 -> 776 rows on 2026-12-21). Instead, an INDEPENDENT
+   reference implementation (plain regexes, python-verified logic) must agree
+   with the gamedata.js matchers on EVERY row of the live CSV. Static
+   fixture tests above pin the semantics absolutely; this pins module <->
+   reference agreement continuously. */
 function parseCsv(text) {
   const rows = [];
   let row = [], field = "", inQ = false;
@@ -97,27 +103,62 @@ function parseCsv(text) {
   if (field !== "" || row.length) { row.push(field); rows.push(row); }
   return rows;
 }
+function refPlayersRange(value) {
+  const s = String(value || "").trim();
+  let m = s.match(/^(\d+)\+$/);
+  if (m) return [parseInt(m[1], 10), Infinity];
+  m = s.match(/^(\d+)[-\u2013](\d+)$/);
+  if (m) { const lo = +m[1], hi = +m[2]; return [lo, hi >= 100 ? Infinity : hi]; }
+  m = s.match(/^(\d+)$/);
+  if (m) return [+m[1], +m[1]];
+  return null;
+}
+function refTimeRange(value) {
+  const s = String(value || "").trim().toLowerCase();
+  let m = s.match(/^up to (\d+)/);
+  if (m) return { min: null, max: +m[1] };
+  m = s.match(/^(\d+)\+/);
+  if (m) return { min: +m[1], max: null };
+  return null;
+}
+function refPlayerMatch(value, opt) {
+  const r = refPlayersRange(value);
+  if (!r) return false;
+  if (opt === "8+") return r[1] >= 8;
+  const n = parseInt(opt, 10);
+  return r[0] <= n && n <= r[1];
+}
+function refTimeFit(value, bucket) {
+  const r = refTimeRange(value);
+  if (!r) return false;
+  if (bucket === "120+ minutes") {
+    return (r.min !== null && r.min >= 120) || (r.max !== null && r.max > 120);
+  }
+  const m = bucket.match(/^up to (\d+)/);
+  return !!m && r.max !== null && r.max <= +m[1];
+}
 
 const csv = parseCsv(readFileSync(new URL("../data/games.csv", import.meta.url), "utf8"));
 const head = csv[0];
-const idx = (name) => head.indexOf(name);
-const iPlayers = idx("Number of Players");
-const iTime = idx("Playtime");
+const iPlayers = head.indexOf("Number of Players");
+const iTime = head.indexOf("Playtime");
 check("csv columns found", iPlayers > 0 && iTime > 0);
 const rows = csv.slice(1).filter((r) => r.length > iPlayers);
-check("csv row count ~775", rows.length >= 770 && rows.length <= 780);
+check("csv row count sane (catalog grows via sync)", rows.length >= 700 && rows.length <= 950);
 
-const countPlayers = (opt) => rows.filter((r) => playersMatchOption(r[iPlayers], opt)).length;
-const countTime = (bucket) => rows.filter((r) => playtimeFits(r[iTime], bucket)).length;
-
-check("contains 1 player = 586", countPlayers("1") === 586);
-check("contains 2 players = 462", countPlayers("2") === 462);
-check("contains 3 players = 349", countPlayers("3") === 349);
-check("contains 4 players = 342", countPlayers("4") === 342);
-check("up to 30 min = 474", countTime("up to 30 minutes") === 474);
-check("up to 60 min = 684 (was 134 before the fix)", countTime("up to 60 minutes") === 684);
-check("up to 90 min = 731", countTime("up to 90 minutes") === 731);
-check("120+ min = 18 (16 games + 2 genuine epics)", countTime("120+ minutes") === 18);
+let playerMismatches = 0, timeMismatches = 0, playerComparisons = 0, timeComparisons = 0;
+for (const r of rows) {
+  for (const opt of PLAYER_OPTIONS) {
+    playerComparisons++;
+    if (playersMatchOption(r[iPlayers], opt) !== refPlayerMatch(r[iPlayers], opt)) playerMismatches++;
+  }
+  for (const bucket of PLAYTIME_BUCKETS) {
+    timeComparisons++;
+    if (playtimeFits(r[iTime], bucket) !== refTimeFit(r[iTime], bucket)) timeMismatches++;
+  }
+}
+check(`player matcher agrees with reference on all ${rows.length} rows (${playerComparisons} comparisons)`, playerMismatches === 0);
+check(`playtime matcher agrees with reference on all ${rows.length} rows (${timeComparisons} comparisons)`, timeMismatches === 0);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

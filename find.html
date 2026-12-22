@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Find your next game — PnPFinder</title>
+  <!-- Favicon -->
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/favicon.png" />
+<link rel="icon" type="image/x-icon" href="/img/favicon/favicon.ico" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#090b10" id="themeColorMeta" />
+  <meta name="description" content="Answer six quick questions and PnPFinder matches you with print-and-play games that fit your table — players, time, vibe, and play style. No account, no email." />
+  <!-- OG:START -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="PnPFinder" />
+  <meta property="og:title" content="Find your next game — PnPFinder" />
+  <meta property="og:description" content="Six quick questions. A tailored list of print-and-play games that fit your table. No account, no email." />
+  <meta property="og:url" content="https://pnpfinder.com/find.html" />
+  <meta property="og:locale" content="en_US" />
+  <meta name="twitter:card" content="summary" />
+  <!-- OG:END -->
+  <link rel="canonical" href="https://pnpfinder.com/find.html" />
+  <script>
+    (() => {
+      let savedTheme = null;
+      try { savedTheme = localStorage.getItem("theme"); } catch (e) { /* storage blocked */ }
+      const theme = savedTheme === "light" || savedTheme === "dark" ? savedTheme : "dark";
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.style.colorScheme = theme;
+    })();
+  </script>
+  <link rel="stylesheet" href="/css/style.css?v=20261221.1" />
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js" defer"></script>
+  <script type="module" src="/js/find.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header wrap" role="banner">
+    <div class="brand">
+      <h1><a class="brand-link" href="/">PnPFinder</a></h1>
+      <p class="tagline">Search for and discover great print-and-play games.</p>
+    </div>
+
+    <!-- Top-level navigation -->
+    <nav class="top-nav" aria-label="Primary">
+      <a href="/" class="nav-link">Games</a>
+      <a href="/find.html" class="nav-link active" aria-current="page">Find</a>
+      <a href="/tutorials.html" class="nav-link">Tutorials</a>
+      <a href="/spotlight.html" class="nav-link">Spotlight</a>
+      <details class="nav-dropdown">
+        <summary class="nav-link">Tools</summary>
+        <div class="nav-dropdown-menu">
+          <a href="https://launchpad.gonzhome.us" class="nav-dropdown-item" target="_blank" rel="noopener">Launchpad</a>
+          <a href="https://pnptools.gonzhome.us" class="nav-dropdown-item" target="_blank" rel="noopener">PnPTools</a>
+          <a href="https://boardsplitter.gonzhome.us" class="nav-dropdown-item" target="_blank" rel="noopener">BoardSplitter</a>
+          <a href="https://formatter.gonzhome.us/" class="nav-dropdown-item" target="_blank" rel="noopener">Formatter</a>
+          <a href="https://extractor.gonzhome.us" class="nav-dropdown-item" target="_blank" rel="noopener">Extractor</a>
+          <a href="https://prototyper.gonzhome.us" class="nav-dropdown-item" target="_blank" rel="noopener">Prototyper</a>
+          <a href="https://tokenmaker.gonzhome.us" class="nav-dropdown-item" target="_blank" rel="noopener">TokenMaker</a>
+          <a href="https://dicemaker.gonzhome.us" class="nav-dropdown-item" target="_blank" rel="noopener">Dicemaker</a>
+        </div>
+      </details>
+      <a href="https://docs.google.com/forms/d/e/1FAIpQLSckXPkwbUa7ctk_u0Bo71YExCaENONEoa8arj1YTFPSH7VDQg/viewform?usp=sf_link" class="nav-link" target="_blank" rel="noopener">Submit</a>
+
+
+    </nav>
+
+    <div class="controls">
+      <div class="theme">
+        <button id="themeToggle" class="toggle" aria-pressed="false" title="Switch to light mode">Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="wrap" role="main">
+    <!-- Wizard view (D-F3: one question per screen, Back + Skip everywhere) -->
+    <section id="wizardView" class="find-wizard" aria-labelledby="findHeading">
+      <h1 id="findHeading" class="find-heading">Find your next game</h1>
+      <p class="find-intro">Six quick questions about your table — players, time, vibe, and play style. No account, no email; the list builds as you answer.</p>
+      <div class="find-progress" id="findProgress" aria-live="polite">Question 1 of 6</div>
+      <div class="find-bar" aria-hidden="true"><div class="find-bar-fill" id="findBarFill"></div></div>
+      <div class="find-card">
+        <h2 id="quizQuestion" tabindex="-1">Who's playing?</h2>
+        <p id="quizHint" class="find-hint"></p>
+        <div id="quizOptions" class="find-options" role="group" aria-labelledby="quizQuestion"></div>
+        <div class="find-nav">
+          <button type="button" id="quizBack" class="btn secondary" hidden>Back</button>
+          <span class="find-nav-spacer" aria-hidden="true"></span>
+          <button type="button" id="quizSkip" class="btn secondary">Skip</button>
+          <button type="button" id="quizNext" class="btn primary" hidden>Next</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results view (D-F5: ranked cards with reason chips) -->
+    <section id="resultsView" hidden aria-labelledby="resultsHeading">
+      <h1 id="resultsHeading" class="find-heading" tabindex="-1">Your matches</h1>
+      <p id="resultsSummary" class="find-summary" aria-live="polite"></p>
+      <p id="relaxNote" class="find-relax" hidden></p>
+      <div class="find-actions">
+        <button type="button" id="adjustBtn" class="btn secondary">Adjust answers</button>
+        <button type="button" id="restartBtn" class="btn secondary">Start over</button>
+        <a href="/" class="btn secondary">Browse all games →</a>
+      </div>
+      <div id="resultsGrid" class="results-grid" role="list"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer wrap">
+    <small>© <span id="year">2026</span> PnPFinder. Site owned by <a href="mailto:help@pnpfinder.com">Martin Gonzalvez</a></small>
+    <p class="ratings-note">Found a game worth printing? Rate it — community ratings, no account needed.</p>
+    <p class="kofi-note"><a href="https://ko-fi.com/marting" target="_blank" rel="noopener">&#9749; Like this tool? Why not buy me a coffee?</a></p>
+  </footer>
+</body>
+</html>
