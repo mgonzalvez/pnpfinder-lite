@@ -1422,18 +1422,36 @@ a.fact-chip:hover { border-color: var(--accent); color: var(--accent); }
 .results-grid .tr-card { min-width: 0; width: auto; }
 .results-grid .tr-title { min-height: 2.5em; }
 .find-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1.1rem 0 0; }
+/* Feature banner (prominence pass 2026-12-22): accent tint + border + icon
+   badge + NEW pill so the finder reads as a new feature at a glance.
+   Bottom margin is the standoff from the filters row — it used to be 0,
+   which put the CTA flush against .results-bar (margin-top 0 too). */
 .find-cta {
-  display: block; margin: 1.1rem 0 0;
-  padding: .85rem 1.1rem;
-  background: var(--surface-muted);
-  border: 1px solid var(--panel-border);
-  border-radius: 10px;
-  color: var(--text-secondary);
+  display: flex; align-items: center; gap: 1rem;
+  margin: 1.2rem 0 1.5rem;
+  padding: 1.1rem 1.25rem;
+  background: var(--accent-soft);
+  border: 1.5px solid var(--accent);
+  border-radius: var(--radius-xl);
+  color: var(--ink);
   text-decoration: none;
-  font-size: .95rem;
 }
-.find-cta:hover { border-color: var(--border-strong); color: var(--ink); }
-.find-cta strong { color: var(--ink); font-weight: 600; }
-.find-cta .find-arrow { color: var(--accent); }
+.find-cta:hover { border-color: var(--accent-solid); }
+.find-cta-icon { flex-shrink: 0; display: block; line-height: 0; }
+.find-cta-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .2rem; }
+.find-cta-title {
+  display: flex; align-items: center; gap: .55rem; flex-wrap: wrap;
+  font-weight: 650; font-size: 1.08rem; color: var(--ink);
+}
+.find-new {
+  font-family: var(--mono); font-size: .6rem; font-weight: 700; letter-spacing: .07em;
+  color: var(--accent); border: 1px solid var(--accent); border-radius: 999px;
+  padding: .14rem .45rem; line-height: 1;
+}
+.find-cta-sub { color: var(--text-secondary); font-size: .93rem; }
+.find-arrow { flex-shrink: 0; color: var(--accent); font-size: 1.35rem; font-weight: 600; }
+@media (max-width: 420px) {
+  .find-cta-icon svg { width: 40px; height: 40px; }
+}
 .footer-find { margin: .35rem 0 0; font-size: .85rem; }
 .footer-find a { color: var(--text-secondary); }
