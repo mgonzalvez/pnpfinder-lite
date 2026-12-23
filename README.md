@@ -11,7 +11,8 @@ Live site: [http://pnpfinder.com](http://pnpfinder.com)
   - `Tutorials` (`/tutorials.html`)
   - `Spotlight` (`/spotlight.html`)
   - `Find` (`/find.html`) — the game-finder concierge
-  - `Submit` (`/submit.html`)
+  - `Submit` — Google Form → "Game submissions" sheet tab (the old `/submit.html`
+    form is orphaned legacy: nothing links to it)
 - `Resources` on PnPFinder is deprecated.
   - `/resources.html` now redirects to [https://pnptools.gonzhome.us](https://pnptools.gonzhome.us).
 - Top navigation uses a `Tools` dropdown with external links (new tab):
@@ -27,10 +28,12 @@ Live site: [http://pnpfinder.com](http://pnpfinder.com)
 - Data is read from local CSV/JSON files under `/data`.
 - CSV parsing is done client-side with PapaParse.
 
-## Data Pipeline (Cloudflare)
+## Data Pipeline
 
 - Source content is maintained in Google Sheets.
-- Cloudflare Workers/Actions automation updates published data files in `/data`.
+- GitHub Actions syncs (cron + manual dispatch) refresh the published data files in
+  `/data`; Cloudflare Pages serves the site and runs the small `/api/*` functions
+  (vote/comment/submit/echo/ping) against the same workbook.
 - The frontend does not call Google Sheets directly.
 - At runtime, pages only read local files in `/data` (CSV/JSON) and render that content.
 
@@ -58,7 +61,7 @@ Live site: [http://pnpfinder.com](http://pnpfinder.com)
 ├── spotlight.html            # Spotlight content
 ├── crowdfunding.html         # Legacy page (no longer primary nav destination)
 ├── resources.html            # Redirects to pnptools.gonzhome.us
-├── submit.html               # Submission page
+├── submit.html               # Orphaned legacy submission form (nav uses Google Form)
 ├── css/
 │   └── style.css             # Global styles + themes + nav/dropdown UI
 ├── js/
@@ -76,7 +79,7 @@ Live site: [http://pnpfinder.com](http://pnpfinder.com)
 │   ├── slug.js               # URL slug algorithm (shared with the generator)
 │   ├── gamekey.js            # Game key normalization (shared)
 │   ├── rating-display.js     # Star-rating display component (shared)
-│   └── submit.js             # Submit page logic
+│   └── submit.js             # Legacy submit-page logic (orphaned)
 ├── game/                     # Generated pretty-URL pages (never edit by hand)
 ├── scripts/
 │   └── generate-game-pages.mjs  # Pretty-page generator (byte-deterministic)

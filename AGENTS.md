@@ -28,7 +28,7 @@ Vanilla HTML/CSS/JS. No build step. (`pnpfinder.gonzhome.us` is dead — stale r
 ## Critical rules
 
 1. Data lives in `data/` as CSV/JSON. Update the data, not the rendered markup.
-   **But `data/*.csv` are regenerated from the Google Sheet by 30-min Actions syncs —
+   **But `data/*.csv` are regenerated from the Google Sheet by scheduled Actions syncs —
    repo-side CSV edits get overwritten. Fix the sheet** (directly via the Sheets API,
    or manually), not the repo copy.
 2. New images must be committed (`git add`) — untracked images 404 on the live site.
@@ -38,21 +38,35 @@ Vanilla HTML/CSS/JS. No build step. (`pnpfinder.gonzhome.us` is dead — stale r
 ## Data pipeline
 
 - **Google Sheet "PnPFinder" is the master** for games/tutorials/resources/crowdfunding
-  (plus submission-intake tabs and the private `Votes` + `Comments` tabs). Sheet headers are raw
+  (plus the submission-intake tabs, the `AI Games Removed` log, and the private
+  `Votes` + `Comments` tabs). Sheet headers are raw
   (e.g. `GAME TITLE`, `IMAGE`); sync workflows normalize them to the canonical names.
   - **Spreadsheet ID:** `1ZqjOa0p7zfnwHqTtQox7zVoL4M5yJ4lu4Cw8zavkAzY`
     (edit URL: `docs.google.com/spreadsheets/d/<id>/edit`; same value as the
     `VOTES_SPREADSHEET_ID` GitHub secret / Pages env).
-  - Key tab IDs: `games`=0, `Game submissions`=688552781, `Votes`=348120586, `Comments`=200471095.
+  - Key tab IDs: `games`=0, `Game submissions`=688552781, `AI Games Removed`=929951148,
+    `Votes`=348120586, `Comments`=200471095.
   - Direct access: service-account JSON at `~/.secrets/pnpfinder-sheets.json`
     (Sheets API scope, Editor on the workbook). `gspread` is NOT installed —
     use `google.oauth2.service_account` + urllib against `sheets.googleapis.com/v4`.
-- Per-tab **published CSVs** feed 30-min GitHub Actions syncs that normalize and
-  **replace** `data/*.csv` wholesale (diff-gated commits).
+- Per-tab **published CSVs** feed scheduled GitHub Actions syncs (all `*/30` cron,
+  but GitHub delays scheduled runs on this repo — observed effective gap 6–8 h across
+  Dec 20–23; a sync not firing within an hour is not broken) that normalize and
+  **replace** `data/*.csv` wholesale (diff-gated commits). Resources + crowdfunding
+  syncs are manually disabled in the Actions UI (those pages are redirect/legacy).
 - **User submissions:** the nav's Submit opens a **Google Form** → "Game submissions"
   tab → Martin processes rows into the games tab manually → sync carries them live.
   The in-site `submit.html` + `/api/submit` + `uploads/` flow is **orphaned legacy**
   (nothing links to it, and it cannot work on GitHub Pages).
+- **Submission processing (AI review, 2026-12-23):** batches are AI-reviewed against the
+  Hermes `pnpfinder-ai-review` skill rubric before Martin decides. Record-keeping rule:
+  approved games are **copied** to `games` and **stay** in `Game submissions` (the tab is
+  the submission record); only AI-flagged games are **moved** to the `AI Games Removed`
+  tab (copy-then-delete; that tab has a header row since 2026-12-23). Approvals with
+  Google Drive cover images: repo-host the cover (`img/<slug>.jpg`, committed + pushed)
+  and point the sheet at `pnpfinder.com/img/...` — Drive hotlinks render broken in
+  browsers (PENDING-TASKS Known issues). Runbook: the skill's
+  `references/execution-workflow.md`.
 - **Direct sheet edits:** the ratings service account has Editor on the whole
   workbook (credentials + ID: see Data pipeline above; API via google-auth +
   urllib). Used 2026-12-19 to fix 7 broken Game Image URLs at the source and
@@ -116,8 +130,9 @@ form on `game.html`) + `sync-comments.yml` (publishes **approved** rows only →
 - **PII rule (same as votes):** commenter names/emails live ONLY in the private
   Comments tab. Never publish that tab; the synced CSV carries no email column.
 - **Moderation:** every row arrives `pending` and stays invisible; Martin sets
-  `approved`/`rejected` in the tab; approved comments publish within ≤30 min
-  (cron, or manual dispatch of "Sync comments.csv from Comments tab").
+  `approved`/`rejected` in the tab; approved comments publish at the next
+  sync run (see the Data pipeline timing note; or manual dispatch of
+  "Sync comments.csv from Comments tab").
 - Comments tab columns: `Timestamp,Game Key,Game Title,Comment,Name,Email,Status`. Status (`G2:G1000`) carries a strict data-validation dropdown — pending / approved / rejected (set via Sheets API 2026-12-21); API appends and the gspread sync are unaffected.
 - Dedup: one comment per (email, game); KV key `comment:<sha256(email)>:<gameKey>`.
   Rate-limit counters live under `cmt-ip:` (votes use `ip:`) — shared binding,
@@ -191,13 +206,13 @@ functions exported for `tests/find-smoke.mjs` (51 checks).
 ## Pretty game URLs (generated pages) 2026-12-21
 
 `scripts/generate-game-pages.mjs` (zero-dep, byte-deterministic) renders
-`game/<slug>/index.html` for every row (776 pages): baked `<title>`, canonical,
+`game/<slug>/index.html` for every row in `data/games.csv`: baked `<title>`, canonical,
 og:title/og:image, twitter card, `data-game-slug`. Plus `sitemap.xml`,
 `robots.txt`, `.nojekyll`. The slug algorithm is shared with the browser
 (`js/slug.js`) so cards, related rows, and the finder all emit `/game/<slug>/`;
 `?id=` still works everywhere (back-compat). Collisions get deterministic
-`-2`/`-3` suffixes — current duplicates: the-promise×2, fablepath×2 (sheet
-dedupe candidates, Martin). A **generate job in `sync-games.yml`** regenerates
+`-2`/`-3` suffixes (the-promise/fablepath duplicates were deduped in the sheet
+2026-12; none remain). A **generate job in `sync-games.yml`** regenerates
 the tree after every data sync; the diff gate keeps quiet-data quiet.
 **Regenerate after template/nav/version changes**
 (`node scripts/generate-game-pages.mjs`) and commit the tree. Social previews

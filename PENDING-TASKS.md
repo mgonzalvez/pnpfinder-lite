@@ -1,6 +1,6 @@
 # PENDING TASKS — pnpfinder-lite
 
-_Last updated: 2026-12-22: game finder (concierge) + player/playtime filter fixes + pretty game URLs + responsive pass all LIVE — see `AGENTS.md` (architecture, finder, generated pages, responsive) and `game-finder-plan.md`; docs pass complete. The ratings tracker below remains the historical record of the ratings launch. Companion docs: `voting-plan.md`, `ui-update-plan.md`, `game-details-plan.md`, `game-sharing-plan.md`._
+_Last updated: 2026-12-23: submission batch processed — Grimm Woods + Cyberdeck Battles + Delivery King approved to the `games` tab (rows 772–774; Drive covers repo-hosted), 4 AI-flagged submissions moved to the `AI Games Removed` tab (header row added there), record-keeping rule documented in `AGENTS.md` (approved rows stay in Submissions; only AI-flagged games move). Prior: game finder (concierge) + player/playtime filter fixes + pretty game URLs + responsive pass all LIVE — see `AGENTS.md` and `game-finder-plan.md`. The ratings tracker below remains the historical record of the ratings launch. Companion docs: `voting-plan.md`, `ui-update-plan.md`, `game-details-plan.md`, `game-sharing-plan.md`._
 
 ---
 
@@ -99,7 +99,8 @@ In the Turnstile widget settings (`pnpfinder-rating`), confirm allowed hostnames
       4. [x] Aggregates visible after sync: prominent `★ (1)` display on card/list/detail
              (vote-counts sync green; "Top rated" minimum lowered to 1 vote).
       5. [ ] Clean up the test row (delete it or set `Status=revoked`) — aggregates
-             recompute on the next sync. *(left open — confirm whether already done)*
+             recompute on the next sync. *(still open at 2026-12-23 audit: 4 confirmed
+             Agent Decker rows in Votes — decide which are test rows, revoke them)*
 
 ---
 
@@ -114,6 +115,10 @@ In the Turnstile widget settings (`pnpfinder-rating`), confirm allowed hostnames
 - [x] Prominent rating display + Top-rated divider + "Rated games only" filter
       (`17c7c8d`, `759f2a5`) — done 2026-12-19.
 - [x] Image-URL fixes at the source + bridge retirement (`62383d4`) — done 2026-12-19.
+- [x] Submission batch 2026-12-23: AI review of the 7 newest submissions; approved Grimm
+      Woods + Cyberdeck Battles + Delivery King to `games` (rows 772–774, Drive covers
+      repo-hosted); moved 4 AI-flagged to `AI Games Removed` (rows 83–86 after the new
+      header row); record-keeping rule documented. Submissions 239 → 235 rows.
 - [ ] After go-live completes: archive or retire this file.
 
 ---
@@ -136,10 +141,11 @@ In the Turnstile widget settings (`pnpfinder-rating`), confirm allowed hostnames
 - **Google Drive image hotlinks fail in browsers:** `normalizeImageHost` converts Drive
   view links to `uc?export=view&id=...`, which serves the image to curl but fails in
   browser `<img>` (naturalWidth 0 — Google hotlink gating). Affected entries migrated
-  to repo-hosted images: Balloon Pop! + Doodle Bash (2026-12-19, `7b0161c`) and
-  Mini Papercraft Go (2026-12-20, `baeb77c` — fixed in its Game submissions row
-  before processing; sheet cells now point at `pnpfinder.com/img/...`, read-back
-  verified).
+  to repo-hosted images: Balloon Pop! + Doodle Bash (2026-12-19, `7b0161c`),
+  Mini Papercraft Go (2026-12-20, `baeb77c`), and — on approval — Cyberdeck Battles
+  (`386a72c`) + Delivery King (`2ab8712`) 2026-12-23 (Drive covers downloaded,
+  resized to 1200px, committed to `img/`, sheet cells point at
+  `pnpfinder.com/img/...`, read-back verified).
   **For new entries: prefer repo-hosted images or direct image hosts (img.itch.zone
   etc.); avoid Drive links in the Game Image column.** The converter remains as
   best-effort for legacy rows.
