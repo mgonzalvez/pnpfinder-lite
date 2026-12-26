@@ -596,41 +596,37 @@ async function loadCommentCounts(){
 function commentCountFor(row){ return commentCounts.get(gameKeyOf(row["Game Title"])) || 0; }
 
 function sortRows(rows){
-  // Relevance = CSV order via _idx
-  if (sortBy === "newest") {
-  // Newest = last rows appended to games.csv (row index descending)
-  return rows.slice().sort((a, b) => (b._idx ?? 0) - (a._idx ?? 0));
-    }
+  // "Rated only" chip on -> same order as "Top rated" (most votes first),
+  // regardless of the dropdown selection (Martin, 2026-12-26).
+  const effective = ratedOnly ? "top-rated" : sortBy;
 
   const byTitle = (a, b) => safeLower(a["Game Title"]).localeCompare(safeLower(b["Game Title"]), undefined, {numeric:true, sensitivity:"base"});
-  const byYearDesc = (a, b) => (parseNumber(b["Release Year"]) ?? -Infinity) - (parseNumber(a["Release Year"]) ?? -Infinity);
   const byYearAsc  = (a, b) => (parseNumber(a["Release Year"]) ??  Infinity) - (parseNumber(b["Release Year"]) ??  Infinity);
 
-  if (sortBy === "az") return rows.slice().sort((a,b) => byTitle(a,b));
-  if (sortBy === "newest") {
-    return rows.slice().sort((a,b) => {
-      const d = byYearDesc(a,b);
-      return d !== 0 ? d : byTitle(a,b);
-    });
-  }
-  if (sortBy === "release-asc") {
+  // Newest = last rows appended to games.csv (row index descending)
+  if (effective === "newest") return rows.slice().sort((a, b) => (b._idx ?? 0) - (a._idx ?? 0));
+
+  if (effective === "az") return rows.slice().sort((a,b) => byTitle(a,b));
+  if (effective === "release-asc") {
     return rows.slice().sort((a,b) => {
       const d = byYearAsc(a,b);
       return d !== 0 ? d : byTitle(a,b);
     });
   }
-  if (sortBy === "top-rated") {
-    // Average rating first; games under the vote minimum rank last (voting-plan.md §6.1)
+  if (effective === "top-rated") {
+    // Most votes first, then higher average, then A-Z; games under the vote
+    // minimum rank last (voting-plan.md §6.1). Vote count is the primary key
+    // for "Top rated" and for the "Rated only" view (Martin, 2026-12-26).
     const statOf = (r) => { const s = voteStatFor(r); return s && s.votes >= MIN_VOTES_FOR_TOP_RATED ? s : null; };
     return rows.slice().sort((a,b) => {
       const sa = statOf(a), sb = statOf(b);
-      if (sa && sb) return (sb.avg - sa.avg) || (sb.votes - sa.votes) || byTitle(a,b);
+      if (sa && sb) return (sb.votes - sa.votes) || (sb.avg - sa.avg) || byTitle(a,b);
       if (sa) return -1;
       if (sb) return 1;
       return byTitle(a,b);
     });
   }
-  if (sortBy === "most-commented") {
+  if (effective === "most-commented") {
     // Approved-comment count first; ties alphabetical (game-details-plan.md §6)
     return rows.slice().sort((a,b) => {
       const d = commentCountFor(b) - commentCountFor(a);
@@ -650,7 +646,8 @@ const SORT_LABELS = {
 };
 
 function renderPager(total, totalPages) {
-  const sortNote = SORT_LABELS[sortBy] ? ` • sorted by ${SORT_LABELS[sortBy]}` : "";
+  const effective = ratedOnly ? "top-rated" : sortBy;
+  const sortNote = SORT_LABELS[effective] ? ` • sorted by ${SORT_LABELS[effective]}` : "";
   resultsMetaEl.textContent = total === 0
     ? `0 games${sortNote}`
     : `${total.toLocaleString()} game${total === 1 ? "" : "s"}${sortNote} • Page ${currentPage} of ${totalPages}`;
