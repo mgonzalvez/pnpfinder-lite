@@ -207,3 +207,42 @@ The mentioned games below are NOT in the published catalog — submit when ready
 Resolved (2026-12-26): "Gem Getter" → Gem Getter Galactic (Denis Kurdiukov, 4-star);
 "Love Letter" → Love Letter: Sender (Tev Kaber + Nicolas FT, 5-star). All 46 FB votes
 now staged (Votes rows 41-86, 36 games); no unresolved identities remain.
+
+## PnP Hideaway 2024 favorites — games not in catalog (staged 2026-12-26)
+
+From the "PnP Hideaway favorite games" list (2024; 145 entries / 301 votes).
+232 votes staged for 88 matched games (Votes rows 250-481, Source=facebook,
+hideaway-poll-2024-* identifiers). The 57 games below (69 votes) are NOT in the
+published catalog — submit when ready:
+
+Multi-vote:
+- Regicide x4 — catalog has only rethemes (Marvel Regicide Retheme; Demon Slayer Regicide)
+- Utopia Engine x3
+- Gate x2
+- The Brambles x2
+- Roll Player x2 (commercial — no known PnP)
+- Pax Pamir x2 (commercial COIN)
+- Antimony x2 (commercial)
+- Pocket Landship x2 — catalog has only rethemes (Pocket Advance Wars; Tiny People Under Siege)
+- Friday (Scott Pilgrim) x2 — catalog has only Friday rethemes (Zorg in the City; TMNT)
+
+Single-vote (48):
+Queen Bee, Chai, Oros, Why I Otter, An Otter Won, Attack on Omaha Beach, Ragemore,
+Super Skill Pinball, Loteria (traditional game), Road Behind, Castle Itter,
+Attack on R'lyeh, Lone Panzer, Genotype, Aliens: This Time It's War,
+Jaipur (Jawa Retheme) (commercial retheme), Kill the Unicorns, Banned Books,
+Verdant, Dark Venture, The Networks (commercial), Glory To Rome (commercial),
+Air, Land, and Sea (catalog has only the Pokémon retheme "Fire, Grass & Water"),
+John Company (2nd Edition) (commercial COIN), Frost, Fortune: Fame and Glory,
+Mechanical Beast, Roll for the Great Old Ones, Dungeons of Doria,
+Tiny Epic Dungeons, Rolling Realms (Fanmade collection) (fan-made — rights unclear),
+Philosophy, Robot Roll and Write, Super Marche, Dark Force Incursion, Crawlout,
+Converge, Uncharted Stars, Lemon Game, Nytelyfe Solitaire, Roboderby Express,
+Super Slapshot, Get to the Chopper!!!, No Good Gremlins, Chunky Fighters,
+Motel Life, 61 Autumn Leaves, Cook n Roll (catalog has "Roll n Cook" — Martin confirmed 2026-12-26: keep held)
+
+Resolved 2026-12-26 (Martin, one by one): Rove → ROVE base game, not Jr (8 votes stay);
+Netrunner:System Gateway → System Gateway (Intro to Netrunner) match kept (3 votes);
+Iron Helm / Tin Helm are separate games — May's 12 "Iron Helm/Tin Helm/Tin Realm" votes
+stay entirely under Iron Helm (Tin Realm has no catalog entry); Cook n Roll stays held;
+duplicate merges confirmed (Seasons of Rice 3, Ratcatcher 2, Off the Rails 2).
