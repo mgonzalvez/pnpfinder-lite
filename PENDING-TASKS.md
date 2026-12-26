@@ -204,6 +204,6 @@ The mentioned games below are NOT in the published catalog — submit when ready
 - Archives of the Fallen World (Nukazombee)
 - Dungeon Kings (Nukazombee — already in Game submissions queue)
 
-Unresolved vote identities (votes NOT staged):
-- "Gem Getter" (Denis Kurdiukov) — catalog has "Gem Getter Galactic" AND "Gem Getter Gets Better"; which one?
-- "Love Letter" (Tev Kaber, Nicolas FT) — catalog only has "Love Letter: Sender"; map to it or skip?
+Resolved (2026-12-26): "Gem Getter" → Gem Getter Galactic (Denis Kurdiukov, 4-star);
+"Love Letter" → Love Letter: Sender (Tev Kaber + Nicolas FT, 5-star). All 46 FB votes
+now staged (Votes rows 41-86, 36 games); no unresolved identities remain.
