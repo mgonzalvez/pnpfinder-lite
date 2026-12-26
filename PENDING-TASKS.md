@@ -180,3 +180,30 @@ In the Turnstile widget settings (`pnpfinder-rating`), confirm allowed hostnames
 - [x] `VOTES_SPREADSHEET_ID` → Pages env (GitHub secret added 2026-12-19 — T1).
 - [x] KV namespace bound as `VOTES_KV` on the Pages project.
 - [x] ~~GitHub secrets (`VOTES_SYNC_CREDENTIALS`, `VOTES_SPREADSHEET_ID`)~~ — done 2026-12-19 (T1/T2).
+
+## PnP Hideaway FB starter recommendations — games to submit (2026-12-26)
+
+From the Facebook group "starters for complete PnP newbies" thread (Oct 16-29, 2026).
+43 votes staged in the Votes tab (rows 41-83, Source=facebook) for 34 published games.
+The mentioned games below are NOT in the published catalog — submit when ready:
+
+- Lands of Amazement (Button Shy)
+- Adventurous (Button Shy) — mentioned twice
+- Embers (Button Shy)
+- A Nice Cuppa (Button Shy)
+- Sandworm
+- Into The Zone
+- Luchador Hero
+- SCRAP
+- Village Emporium
+- Xenoshyft
+- Valeria: Card Kingdoms
+- Om Nom Nom
+- Woodcraft Roll and Play
+- Turbo Drift
+- Archives of the Fallen World (Nukazombee)
+- Dungeon Kings (Nukazombee — already in Game submissions queue)
+
+Unresolved vote identities (votes NOT staged):
+- "Gem Getter" (Denis Kurdiukov) — catalog has "Gem Getter Galactic" AND "Gem Getter Gets Better"; which one?
+- "Love Letter" (Tev Kaber, Nicolas FT) — catalog only has "Love Letter: Sender"; map to it or skip?
