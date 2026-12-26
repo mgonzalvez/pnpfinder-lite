@@ -217,7 +217,7 @@ published catalog — submit when ready:
 
 Multi-vote:
 - Regicide x4 — catalog has only rethemes (Marvel Regicide Retheme; Demon Slayer Regicide)
-- Utopia Engine x3
+- Utopia Engine x4 (+1 from the roll & write batch)
 - Gate x2
 - The Brambles x2
 - Roll Player x2 (commercial — no known PnP)
@@ -246,3 +246,33 @@ Netrunner:System Gateway → System Gateway (Intro to Netrunner) match kept (3 v
 Iron Helm / Tin Helm are separate games — May's 12 "Iron Helm/Tin Helm/Tin Realm" votes
 stay entirely under Iron Helm (Tin Realm has no catalog entry); Cook n Roll stays held;
 duplicate merges confirmed (Seasons of Rice 3, Ratcatcher 2, Off the Rails 2).
+
+## PnP Hideaway 2024 roll & write favorites — games not in catalog (staged 2026-12-26)
+
+From the roll & write favorite games list (38 entries / 59 votes). 42 votes staged for
+23 games (Votes rows 482-523, Source=facebook, hideaway-rnw-2024-* identifiers).
+The 15 games below (17 votes) are NOT in the published catalog — submit when ready:
+
+- Woodcraft Roll & Write x3 (likely the same game as "Woodcraft Roll & Play" x1 from the
+  October FB batch — also not in catalog; treat as one submission target)
+- Polyhedral Park Planner x1
+- Alchemists Apprentice x1
+- Racing Stars x1
+- A Wayfarer's Tale x1
+- Doom Realm x1
+- What A King x1
+- Tribes of Baldur x1
+- D-Day Dice x1
+- 18 Write x1
+- Vault x1
+- Shield of Achilles x1
+- Legend of Hexdom x1
+- Mich in the Downgeon x1
+- (Utopia Engine x1 — merged into the 2024 favorites entry above, now x4)
+
+Resolved 2026-12-26 (Martin): "Ada Lovelace" x4 → Ada Lovelace: Consulting Mathematician
+(not Legacy of the Analytical Engine); "Roll & Cook" = "Roll n Cook" — 1 vote staged there
+("Cook n Roll" from the favorites batch remains held). Precedents applied: bare
+"Gem Getter" x2 → Gem Getter Galactic (October ruling); slash entry "Dungeon Pages/
+Dangerous Space" x3 → all under Dungeon Pages Core Set (first-listed, May precedent) —
+note "Dangerous Space: Core Set" IS in the catalog if a split is ever wanted.
