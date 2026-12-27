@@ -1,5 +1,7 @@
 # PENDING TASKS — pnpfinder-lite
 
+> **Working add-queue:** community-voted games that still lack a catalog entry are tracked in the **'games to be added'** tab of the PnP Hideaway poll sheet — https://docs.google.com/spreadsheets/d/1rzzIZSvkrpcC4uwiXU3Em7I9veSZSTpbILKIRxLaooQ (86 games; columns Game / Votes / Source / Notes / Link / Status). The batch-level notes below are the historical record; the sheet tab is the live tracker.
+
 _Last updated: 2026-12-23: submission batch processed — Grimm Woods + Cyberdeck Battles + Delivery King approved to the `games` tab (rows 772–774; Drive covers repo-hosted), 4 AI-flagged submissions moved to the `AI Games Removed` tab (header row added there), record-keeping rule documented in `AGENTS.md` (approved rows stay in Submissions; only AI-flagged games move). Prior: game finder (concierge) + player/playtime filter fixes + pretty game URLs + responsive pass all LIVE — see `AGENTS.md` and `game-finder-plan.md`. The ratings tracker below remains the historical record of the ratings launch. Companion docs: `voting-plan.md`, `ui-update-plan.md`, `game-details-plan.md`, `game-sharing-plan.md`._
 
 ---
